@@ -5,6 +5,7 @@ self.onmessage = ({data}) => {
   const games = completed.map(g => ({a:index.get(g.a), b:index.get(g.b), result:g.scores[0] === g.scores[1] ? 0 : g.scores[0] > g.scores[1] ? 1 : -1}));
   const future = remaining.map(g => ({a:index.get(g.a), b:index.get(g.b), p:g.p, tie:g.tie}));
   const counts = Array(teams.length).fill(0);
+  const seedCounts = teams.map(()=>Array(7).fill(0));
   const outcomes = new Int8Array(iterations * future.length);
   const qualified = new Uint8Array(iterations * teams.length);
   const conferences = ['AFC','NFC'].map(c => teams.map((t,i)=>t.conference===c ? i : -1).filter(i=>i>=0));
@@ -46,11 +47,12 @@ self.onmessage = ({data}) => {
     function best(group,mode) {const max=Math.max(...group.map(overall));return choose(group.filter(i=>Math.abs(overall(i)-max)<1e-9),mode);}
     for(const conf of conferences){
       const champs=divisions.filter(d=>d.length && teams[d[0]].conference===teams[conf[0]].conference).map(d=>best(d,'division'));
-      champs.forEach(i=>{ counts[i]++; qualified[run * teams.length + i]=1; });
+      const rankedChamps=[...champs];
+      for(let slot=0;slot<4;slot++) { const chosen=best(rankedChamps,'wild'); counts[chosen]++; seedCounts[chosen][slot]++; qualified[run * teams.length + chosen]=1; rankedChamps.splice(rankedChamps.indexOf(chosen),1); }
       const wild=conf.filter(i=>!champs.includes(i));
-      for(let slot=0;slot<3;slot++){const chosen=best(wild,'wild');counts[chosen]++; qualified[run * teams.length + chosen]=1;wild.splice(wild.indexOf(chosen),1);}
+      for(let slot=0;slot<3;slot++){const chosen=best(wild,'wild');counts[chosen]++; seedCounts[chosen][slot+4]++; qualified[run * teams.length + chosen]=1;wild.splice(wild.indexOf(chosen),1);}
     }
   }
   for(let n=0;n<iterations;n++){simulate(n);if((n+1)%500===0)self.postMessage({progress:n+1});}
-  self.postMessage({counts,iterations,outcomes,qualified}, [outcomes.buffer,qualified.buffer]);
+  self.postMessage({counts,seedCounts,iterations,outcomes,qualified}, [outcomes.buffer,qualified.buffer]);
 };

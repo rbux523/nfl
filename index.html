@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header class="site-header">
@@ -38,6 +38,7 @@
 
     <nav class="jump-nav" aria-label="Standings navigation">
       <a href="#playoffs">Playoffs</a>
+      <a href="#seeds">Seed odds</a>
       <a href="#scenarios">Scenarios</a>
       <a href="#schedule">Schedule</a>
       <a href="#afc">AFC</a>
@@ -52,6 +53,13 @@
       <div id="playoff-picture" class="division-grid" aria-live="polite"></div>
       <div id="simulation-status" class="simulation-status" role="status" aria-live="polite"></div>
       <div id="playoff-odds" class="division-grid"></div>
+    </section>
+
+    <section class="conference-section" id="seeds" aria-labelledby="seeds-title">
+      <div class="section-heading"><p class="eyebrow">The race for every spot</p><h2 id="seeds-title">Seed odds</h2></div>
+      <p class="playoff-intro">Teams with at least a 1% chance of each seed, based on the season simulations.</p>
+      <p id="seed-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
+      <div id="seed-odds" class="division-grid"></div>
     </section>
 
     <section class="conference-section" id="scenarios" aria-labelledby="scenarios-title">
@@ -101,6 +109,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
