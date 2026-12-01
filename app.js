@@ -180,7 +180,8 @@ async function loadWeeklySchedule(season, request) {
         const c=e.competitions?.[0], away=c?.competitors?.find(t=>t.homeAway==='away'),home=c?.competitors?.find(t=>t.homeAway==='home');
         if(!home || !away)return '';
         const completed=c.status?.type?.completed;
-        const when=completed ? `Final · ${away.score}–${home.score}` : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+        const canceled=c.status?.type?.name==='STATUS_CANCELED';
+        const when=canceled ? 'Canceled' : completed ? `Final · ${away.score}–${home.score}` : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
         return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">Loading…</span></div></div>`;
       }).join('')}</div></section>`;
     }).join('');
@@ -359,9 +360,12 @@ async function loadSeason(season) {
   state.teams.clear(); state.games=[]; state.unresolved.clear(); $('#status').textContent=`Loading ${season} completed regular-season games…`;
   $('#playoff-picture').innerHTML='<p class="playoff-intro">Loading playoff picture…</p>';
   try {
-    const response=await fetch(`${ESPN}?limit=1000&dates=${season}&seasontype=2`);
-    if (!response.ok) throw new Error(`ESPN returned ${response.status}`);
-    const data=await response.json(); if(request!==seasonRequest)return; (data.events || []).forEach(event => addGame(event,season));
+    // The season-wide scoreboard omits the final week for some years.
+    // Fetch each regular-season week and deduplicate before building records.
+    const weeks=await getWeeks(season);
+    if(request!==seasonRequest)return;
+    const events=[...new Map(weeks.flatMap(week=>week.events || []).map(event=>[event.id,event])).values()];
+    events.forEach(event => addGame(event,season));
     if (!state.games.length) throw new Error('No completed regular-season games were returned.');
     render(); $('#status').textContent=`${state.games.length} completed regular-season games loaded · Updated ${new Date().toLocaleString([], { dateStyle:'medium', timeStyle:'short' })}`;
     if (state.unresolved.size) $('#status').textContent += ' · Some ties need official resolution';
