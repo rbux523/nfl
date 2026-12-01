@@ -291,15 +291,15 @@ async function runSimulation(season, request) {
     simulationWorker=new Worker('playoff-worker.js?v=5');
     simulationWorker.onmessage=({data})=>{
       if(request!==seasonRequest)return;
-      if(data.progress) { status.textContent=`Running playoff simulations… ${data.progress.toLocaleString()} of 10,000`; return; }
+      if(data.progress) { status.textContent=`Running playoff simulations… ${data.progress.toLocaleString()} of 100,000`; return; }
       setupScenarios(data,teams,projections,remaining);
       const odds=new Map(teams.map((t,i)=>[t.id,data.counts[i]/data.iterations*100]));
-      output.innerHTML=['AFC','NFC'].map(conf=>`<article class="standing-card odds-card"><div class="card-title"><h3>${conf} playoff odds</h3><span>10,000 simulations</span></div><ul class="odds-list">${teams.filter(t=>t.conference===conf).sort((a,b)=>odds.get(b.id)-odds.get(a.id)).map(t=>`<li>${t.logo?`<img class="team-logo" src="${t.logo}" alt="" loading="lazy">`:''}<span>${t.name}</span><strong>${odds.get(t.id)===0?'&lt;0.1%':odds.get(t.id)===100?'&gt;99.9%':`${odds.get(t.id).toFixed(1)}%`}</strong></li>`).join('')}</ul></article>`).join('');
-      status.textContent=`Based on 10,000 simulations of ${remaining.length} remaining games.${missing ? ` ${missing} games without ESPN predictions use 50/50 odds.` : ''} Score-based tiebreakers are approximated by a random draw. These estimates do not indicate a clinch or elimination.`;
+      output.innerHTML=['AFC','NFC'].map(conf=>`<article class="standing-card odds-card"><div class="card-title"><h3>${conf} playoff odds</h3><span>100,000 simulations</span></div><ul class="odds-list">${teams.filter(t=>t.conference===conf).sort((a,b)=>odds.get(b.id)-odds.get(a.id)).map(t=>`<li>${t.logo?`<img class="team-logo" src="${t.logo}" alt="" loading="lazy">`:''}<span>${t.name}</span><strong>${odds.get(t.id)===0?'&lt;0.1%':odds.get(t.id)===100?'&gt;99.9%':`${odds.get(t.id).toFixed(1)}%`}</strong></li>`).join('')}</ul></article>`).join('');
+      status.textContent=`Based on 100,000 simulations of ${remaining.length} remaining games.${missing ? ` ${missing} games without ESPN predictions use 50/50 odds.` : ''} Score-based tiebreakers are approximated by a random draw. These estimates do not indicate a clinch or elimination.`;
       simulationWorker.terminate(); simulationWorker=null;
     };
     simulationWorker.onerror=()=>{ if(request===seasonRequest) { status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; } };
-    simulationWorker.postMessage({teams:teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:state.games,remaining:projections,iterations:10000});
+    simulationWorker.postMessage({teams:teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:state.games,remaining:projections,iterations:100000});
   } catch(error) { if(request===seasonRequest) { status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; } }
 }
 async function loadSeason(season) {
