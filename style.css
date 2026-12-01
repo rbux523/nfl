@@ -86,3 +86,16 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .scenario-game input { width:18px; height:18px; accent-color:var(--red); }
 #scenario-reset { margin-top:.8rem; min-height:44px; padding:.5rem .8rem; border:1px solid var(--ink); background:var(--panel); color:var(--ink); font:inherit; font-size:.7rem; cursor:pointer; }
 #scenario-reset:disabled { opacity:.45; cursor:default; }
+.scenario-label { display:block; margin-bottom:.45rem; font-size:.7rem; text-transform:uppercase; }
+.team-picker { position:relative; max-width:330px; }
+.team-picker summary { display:flex; align-items:center; min-height:46px; padding:.4rem .7rem; border:1px solid var(--ink); background:var(--panel); font-size:.78rem; cursor:pointer; list-style:none; }
+.team-picker summary::-webkit-details-marker { display:none; }
+.team-picker summary::after { content:'▾'; margin-left:auto; padding-left:1rem; }
+.team-picker.is-disabled { opacity:.6; }
+.team-picker-options { position:absolute; z-index:5; top:100%; left:0; right:0; max-height: min(55vh, 360px); overflow-y:auto; border:1px solid var(--ink); background:var(--panel); box-shadow:4px 4px 0 #d8d2c5; }
+.team-picker-options button { display:flex; align-items:center; width:100%; min-height:44px; padding:.35rem .7rem; border:0; background:transparent; color:var(--ink); font:inherit; font-size:.75rem; text-align:left; cursor:pointer; }
+.team-picker-options button:hover, .team-picker-options button:focus-visible { background:#eeece5; }
+.scenario-game { display:block; }
+.scenario-game-odds { margin:.25rem 0; color:var(--muted); font-size:.7rem; line-height:1.5; }
+.scenario-choices { display:flex; gap:1rem; }
+.game-matchup .team-logo, .matchups .team-logo, .criteria .team-logo { width:22px; height:22px; margin-left:.25rem; margin-right:.2rem; }

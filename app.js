@@ -122,14 +122,18 @@ function playoffOrder(teams, mode) {
   }
   return ordered;
 }
+function logoFor(team) {
+  const logo=team?.logo || team?.logos?.[0]?.href;
+  return logo ? `<img class="team-logo" src="${logo}" alt="" loading="lazy">` : '';
+}
 function playoffCard(conference, teams, season) {
   const champions = DIVISIONS.filter(d => d.startsWith(conference)).map(d => rank(teams.filter(t => t.division === d), 'division')[0]).filter(Boolean);
   const championIds = new Set(champions.map(t => t.id));
   const seeds = [...playoffOrder(champions, 'champion'), ...playoffOrder(teams.filter(t => !championIds.has(t.id)), 'wildcard')];
   const count = season >= 2020 ? 7 : 6;
   const qualifiers = seeds.slice(0, count);
-  const matchup = (home, away) => `<li><span>${home} vs ${away}</span><strong>${qualifiers[home-1]?.short || '—'} vs ${qualifiers[away-1]?.short || '—'}</strong></li>`;
-  return `<article class="standing-card playoff-card"><div class="card-title"><h3>${conference} playoff picture</h3><span>${count} projected seeds</span></div><ol class="seed-list">${qualifiers.map((t,i) => { const r=teamRecord(t); return `<li><span class="seed-number">${i+1}</span>${t.logo ? `<img class="team-logo" src="${t.logo}" alt="" loading="lazy">` : ''}<span class="seed-team">${t.name}<small>${i < 4 ? 'Division leader' : 'Wild card'}</small></span><strong>${r.w}-${r.l}${r.t ? `-${r.t}` : ''}</strong></li>`; }).join('')}</ol><div class="matchups"><h4>Wild card round</h4><p>${count === 7 ? 'No. 1 seed has a bye' : 'Nos. 1 and 2 have byes'}</p><ul>${count === 7 ? matchup(2,7) : ''}${matchup(3,6)}${matchup(4,5)}</ul></div><p class="criteria">${seeds.length > count ? `Next in line: ${seeds[count].name}` : ''}</p></article>`;
+  const matchup = (home, away) => `<li><span>${home} vs ${away}</span><strong>${logoFor(qualifiers[home-1])}${qualifiers[home-1]?.short || '—'} vs ${logoFor(qualifiers[away-1])}${qualifiers[away-1]?.short || '—'}</strong></li>`;
+  return `<article class="standing-card playoff-card"><div class="card-title"><h3>${conference} playoff picture</h3><span>${count} projected seeds</span></div><ol class="seed-list">${qualifiers.map((t,i) => { const r=teamRecord(t); return `<li><span class="seed-number">${i+1}</span>${t.logo ? `<img class="team-logo" src="${t.logo}" alt="" loading="lazy">` : ''}<span class="seed-team">${t.name}<small>${i < 4 ? 'Division leader' : 'Wild card'}</small></span><strong>${r.w}-${r.l}${r.t ? `-${r.t}` : ''}</strong></li>`; }).join('')}</ol><div class="matchups"><h4>Wild card round</h4><p>${count === 7 ? 'No. 1 seed has a bye' : 'Nos. 1 and 2 have byes'}</p><ul>${count === 7 ? matchup(2,7) : ''}${matchup(3,6)}${matchup(4,5)}</ul></div><p class="criteria">${seeds.length > count ? `Next in line: ${logoFor(seeds[count])}${seeds[count].name}` : ''}</p></article>`;
 }
 function render() {
   const teams=[...state.teams.values()];
@@ -177,7 +181,7 @@ async function loadWeeklySchedule(season, request) {
         if(!home || !away)return '';
         const completed=c.status?.type?.completed;
         const when=completed ? `Final · ${away.score}–${home.score}` : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${away.team.abbreviation} <small>at</small> ${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">Loading…</span></div></div>`;
+        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">Loading…</span></div></div>`;
       }).join('')}</div></section>`;
     }).join('');
     let next=0, done=0, missing=0;
@@ -224,7 +228,9 @@ function renderScenarioTeam() {
   $('#scenario-games').innerHTML=teamGames.length ? `<h3>Remaining games</h3>${teamGames.map(({game,index,event})=>{
     const home=game.a===team.id, opponent=teams.find(t=>t.id===(home?game.b:game.a));
     const date=new Date(event.date).toLocaleDateString([], {month:'short',day:'numeric'});
-    return `<fieldset class="scenario-game"><legend>${date} · ${home?'vs':'at'} ${opponent.name}</legend><label><input type="checkbox" data-game="${index}" data-result="${home?1:-1}"> Win</label><label><input type="checkbox" data-game="${index}" data-result="${home?-1:1}"> Loss</label></fieldset>`;
+    const win=home?game.p:game.awayP, loss=home?game.awayP:game.p;
+    const odds=game.predictionAvailable ? `Win ${(win*100).toFixed(1)}% · Loss ${(loss*100).toFixed(1)}%${game.tie >= .0005 ? ` · Tie ${(game.tie*100).toFixed(1)}%` : ''}` : 'ESPN prediction unavailable · simulation uses 50/50';
+    return `<fieldset class="scenario-game"><legend>${date} · ${home?'vs':'at'} ${logoFor(opponent)}${opponent.name}</legend><p class="scenario-game-odds">${odds}</p><div class="scenario-choices"><label><input type="checkbox" data-game="${index}" data-result="${home?1:-1}"> Win</label><label><input type="checkbox" data-game="${index}" data-result="${home?-1:1}"> Loss</label></div></fieldset>`;
   }).join('')}` : '<p class="playoff-intro">No remaining games for this team.</p>';
   updateScenarioOdds();
 }
@@ -233,9 +239,26 @@ function setupScenarios(data,teams,games,events) {
   const select=$('#scenario-team');
   select.innerHTML=[...teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
   select.disabled=false;
+  $('#team-picker-options').innerHTML=[...teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<button type="button" data-team="${t.id}">${logoFor(t)}<span>${t.name}</span></button>`).join('');
+  $('#team-picker').classList.remove('is-disabled');
+  updateTeamPicker();
   renderScenarioTeam();
 }
-$('#scenario-team').addEventListener('change',renderScenarioTeam);
+function updateTeamPicker() {
+  const team=scenarioData?.teams.find(t=>t.id===$('#scenario-team').value);
+  if(team) $('#team-picker-summary').innerHTML=`${logoFor(team)}<span>${team.name}</span>`;
+}
+$('#team-picker-options').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-team]');
+  if(!button || !scenarioData)return;
+  $('#scenario-team').value=button.dataset.team;
+  $('#team-picker').open=false;
+  updateTeamPicker();
+  renderScenarioTeam();
+  $('#team-picker-summary').focus();
+});
+$('#team-picker').addEventListener('toggle',()=>{ if(!scenarioData) $('#team-picker').open=false; });
+$('#scenario-team').addEventListener('change',()=>{updateTeamPicker();renderScenarioTeam();});
 $('#scenario-games').addEventListener('change',event=>{
   const input=event.target;
   if(!input.matches('input[data-game]'))return;
@@ -280,7 +303,7 @@ async function runSimulation(season, request) {
         const predictor=await getPrediction(event);
         if(predictor) { p=predictor.home/100; tie=Math.max(0,1-(predictor.home+predictor.away)/100); }
         else missing++;
-        projections[i]={a:String(home.team.id),b:String(away.team.id),p,tie};
+        projections[i]={a:String(home.team.id),b:String(away.team.id),p,tie,awayP:predictor ? predictor.away/100 : .5,predictionAvailable:!!predictor};
         checked++;
         if(request===seasonRequest) status.textContent=`Loading ESPN predictions… ${checked} of ${remaining.length} games`;
       }
@@ -303,7 +326,7 @@ async function runSimulation(season, request) {
   } catch(error) { if(request===seasonRequest) { status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; } }
 }
 async function loadSeason(season) {
-  const request=++seasonRequest; scenarioData=null; scenarioSelections.clear(); $('#scenario-team').disabled=true; $('#scenario-team').innerHTML='<option>Waiting for simulations…</option>'; $('#scenario-odds').textContent='—'; $('#scenario-sample').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Scenarios are available for the current season.'; $('#scenario-games').innerHTML=''; $('#scenario-reset').disabled=true; predictionCache=new Map(); scheduleCache=null; if(simulationWorker){simulationWorker.terminate();simulationWorker=null;} $('#playoff-odds').innerHTML=''; $('#simulation-status').textContent='';
+  const request=++seasonRequest; scenarioData=null; scenarioSelections.clear(); $('#team-picker').open=false; $('#team-picker').classList.add('is-disabled'); $('#team-picker-summary').textContent='Waiting for simulations…'; $('#team-picker-options').innerHTML=''; $('#scenario-team').disabled=true; $('#scenario-team').innerHTML='<option>Waiting for simulations…</option>'; $('#scenario-odds').textContent='—'; $('#scenario-sample').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Scenarios are available for the current season.'; $('#scenario-games').innerHTML=''; $('#scenario-reset').disabled=true; predictionCache=new Map(); scheduleCache=null; if(simulationWorker){simulationWorker.terminate();simulationWorker=null;} $('#playoff-odds').innerHTML=''; $('#simulation-status').textContent='';
   state.teams.clear(); state.games=[]; state.unresolved.clear(); $('#status').textContent=`Loading ${season} completed regular-season games…`;
   $('#playoff-picture').innerHTML='<p class="playoff-intro">Loading playoff picture…</p>';
   try {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live NFL division and conference standings calculated from completed ESPN game results.">
   <title>NFL standings</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -45,8 +45,12 @@
       <div class="section-heading"><p class="eyebrow">Explore the possibilities</p><h2 id="scenarios-title">Playoff scenarios</h2></div>
       <p class="playoff-intro">Choose a team and select results to see its playoff odds in the simulated seasons that match.</p>
       <div class="scenario-panel">
-        <label for="scenario-team">Team</label>
-        <select id="scenario-team" disabled><option>Waiting for simulations…</option></select>
+        <span class="scenario-label" id="scenario-team-label">Team</span>
+        <select id="scenario-team" hidden aria-hidden="true" tabindex="-1" disabled><option>Waiting for simulations…</option></select>
+        <details class="team-picker" id="team-picker">
+          <summary id="team-picker-summary" aria-labelledby="scenario-team-label team-picker-summary">Waiting for simulations…</summary>
+          <div id="team-picker-options" class="team-picker-options"></div>
+        </details>
         <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span>chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
         <div id="scenario-games"></div>
         <button type="button" id="scenario-reset" disabled>Clear selections</button>
@@ -84,6 +88,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
