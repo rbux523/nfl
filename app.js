@@ -207,16 +207,43 @@ function updateScenarioOdds() {
   const {teams, games, outcomes, qualified, iterations}=scenarioData;
   const teamIndex=teams.findIndex(t=>t.id===$('#scenario-team').value);
   if(teamIndex<0)return;
+  const indexes=[...$('#scenario-games').querySelectorAll('[data-scenario-game]')].map(el=>Number(el.dataset.scenarioGame));
+  const stats=new Map(indexes.map(i=>[i, {base:0,baseMade:0,home:0,homeMade:0,away:0,awayMade:0}]));
   let matches=0, made=0;
   for(let run=0;run<iterations;run++) {
-    let match=true;
+    const offset=run*games.length, qualifiedTeam=qualified[run*teams.length+teamIndex];
+    let failures=0, failedIndex=-1;
     for(const [gameIndex,result] of scenarioSelections) {
-      if(outcomes[run*games.length+gameIndex]!==result){match=false;break;}
+      if(outcomes[offset+gameIndex]!==result){failures++;failedIndex=gameIndex;if(failures>1)break;}
     }
-    if(match){matches++; made+=qualified[run*teams.length+teamIndex];}
+    if(!failures){matches++;made+=qualifiedTeam;}
+    if(failures>1)continue;
+    for(const index of indexes) {
+      if(failures && failedIndex!==index)continue;
+      const stat=stats.get(index), outcome=outcomes[offset+index];
+      stat.base++;stat.baseMade+=qualifiedTeam;
+      if(outcome===1){stat.home++;stat.homeMade+=qualifiedTeam;}
+      else if(outcome===-1){stat.away++;stat.awayMade+=qualifiedTeam;}
+    }
   }
   $('#scenario-odds').textContent=matches ? `${(100*made/matches).toFixed(1)}%` : '—';
   $('#scenario-sample').textContent=matches ? `${made.toLocaleString()} playoff appearances in ${matches.toLocaleString()} matching simulated seasons.${matches<100 ? ' Small sample: this estimate is unstable.' : ''} This is an estimate, not a clinch or elimination.` : 'No simulated seasons match these selections. Clear a result to see an estimate.';
+  for(const index of indexes) {
+    const stat=stats.get(index), baseline=stat.base ? stat.baseMade/stat.base : null;
+    for(const [result,key] of [[-1,'away'],[1,'home']]) {
+      const button=$(`#scenario-games button[data-game="${index}"][data-result="${result}"]`);
+      const count=stat[key], chance=count ? stat[key+'Made']/count : null;
+      const delta=chance===null || baseline===null ? null : (chance-baseline)*100;
+      const selected=scenarioSelections.get(index)===result;
+      button.setAttribute('aria-pressed',String(selected));
+      button.classList.toggle('selected',selected);
+      button.style.setProperty('--heat',delta===null ? '0' : Math.min(Math.abs(delta)/20,1).toFixed(3));
+      button.dataset.heat=delta===null ? 'none' : delta>0.05 ? 'good' : delta<-.05 ? 'bad' : 'neutral';
+      button.querySelector('.scenario-preview').textContent=chance===null ? 'No matching simulations' : `${(chance*100).toFixed(1)}% playoffs`;
+      button.querySelector('.scenario-delta').textContent=delta===null ? '' : `${delta>0?'+':''}${delta.toFixed(1)} pts${count<100 ? ' · small sample' : ''}`;
+      button.title=chance===null ? 'No matching simulated seasons' : `Based on ${count.toLocaleString()} matching simulated seasons`;
+    }
+  }
   $('#scenario-reset').disabled=scenarioSelections.size===0;
 }
 function renderScenarioTeam() {
@@ -225,12 +252,11 @@ function renderScenarioTeam() {
   const {teams,games,events}=scenarioData, team=teams.find(t=>t.id===$('#scenario-team').value);
   if(!team)return;
   const teamGames=games.map((game,index)=>({game,index,event:events[index]})).filter(x=>x.game.a===team.id || x.game.b===team.id).sort((a,b)=>a.event.date.localeCompare(b.event.date));
-  $('#scenario-games').innerHTML=teamGames.length ? `<h3>Remaining games</h3>${teamGames.map(({game,index,event})=>{
-    const home=game.a===team.id, opponent=teams.find(t=>t.id===(home?game.b:game.a));
+  $('#scenario-games').innerHTML=teamGames.length ? `<h3>Remaining games</h3><p class="scenario-hint">Choose a winner. Previews include your other picks; green improves this team's playoff chance and red lowers it. Tap a selected team again to clear it.</p>${teamGames.map(({game,index,event})=>{
+    const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
     const date=new Date(event.date).toLocaleDateString([], {month:'short',day:'numeric'});
-    const win=home?game.p:game.awayP, loss=home?game.awayP:game.p;
-    const odds=game.predictionAvailable ? `Win ${(win*100).toFixed(1)}% · Loss ${(loss*100).toFixed(1)}%${game.tie >= .0005 ? ` · Tie ${(game.tie*100).toFixed(1)}%` : ''}` : 'ESPN prediction unavailable · simulation uses 50/50';
-    return `<fieldset class="scenario-game"><legend>${date} · ${home?'vs':'at'} ${logoFor(opponent)}${opponent.name}</legend><p class="scenario-game-odds">${odds}</p><div class="scenario-choices"><label><input type="checkbox" data-game="${index}" data-result="${home?1:-1}"> Win</label><label><input type="checkbox" data-game="${index}" data-result="${home?-1:1}"> Loss</label></div></fieldset>`;
+    const option=(t,result,p) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" aria-pressed="false">${logoFor(t)}<span class="scenario-pick-name">${t.name}</span><span class="scenario-matchup-odds">${game.predictionAvailable ? `${(p*100).toFixed(1)}% to win` : 'Win odds unavailable'}</span><strong class="scenario-preview">Calculating…</strong><span class="scenario-delta"></span></button>`;
+    return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-game-heading">${date} · Away at home${game.tie >= .0005 ? ` · ${(game.tie*100).toFixed(1)}% tie` : ''}</div><div class="scenario-matchup">${option(away,-1,game.awayP)}<span class="scenario-versus">at</span>${option(home,1,game.p)}</div>${!game.predictionAvailable ? '<p class="scenario-game-odds">ESPN prediction unavailable; simulation uses 50/50.</p>' : ''}</div>`;
   }).join('')}` : '<p class="playoff-intro">No remaining games for this team.</p>';
   updateScenarioOdds();
 }
@@ -259,19 +285,16 @@ $('#team-picker-options').addEventListener('click',event=>{
 });
 $('#team-picker').addEventListener('toggle',()=>{ if(!scenarioData) $('#team-picker').open=false; });
 $('#scenario-team').addEventListener('change',()=>{updateTeamPicker();renderScenarioTeam();});
-$('#scenario-games').addEventListener('change',event=>{
-  const input=event.target;
-  if(!input.matches('input[data-game]'))return;
-  const index=Number(input.dataset.game), result=Number(input.dataset.result);
-  if(input.checked){
-    scenarioSelections.set(index,result);
-    $('#scenario-games').querySelectorAll(`input[data-game="${index}"]`).forEach(other=>{if(other!==input)other.checked=false;});
-  } else scenarioSelections.delete(index);
+$('#scenario-games').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-game]');
+  if(!button)return;
+  const index=Number(button.dataset.game), result=Number(button.dataset.result);
+  if(scenarioSelections.get(index)===result)scenarioSelections.delete(index);
+  else scenarioSelections.set(index,result);
   updateScenarioOdds();
 });
 $('#scenario-reset').addEventListener('click',()=>{
   scenarioSelections.clear();
-  $('#scenario-games').querySelectorAll('input').forEach(input=>input.checked=false);
   updateScenarioOdds();
 });
 let seasonRequest = 0;

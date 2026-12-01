@@ -99,3 +99,17 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .scenario-game-odds { margin:.25rem 0; color:var(--muted); font-size:.7rem; line-height:1.5; }
 .scenario-choices { display:flex; gap:1rem; }
 .game-matchup .team-logo, .matchups .team-logo, .criteria .team-logo { width:22px; height:22px; margin-left:.25rem; margin-right:.2rem; }
+.scenario-hint { color:var(--muted); font-size:.7rem; line-height:1.6; }
+.scenario-game { border-top:1px solid var(--line); padding:1rem 0; }
+.scenario-game-heading { margin-bottom:.6rem; color:var(--muted); font-size:.67rem; text-transform:uppercase; }
+.scenario-matchup { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; gap:.5rem; }
+.scenario-versus { align-self:center; color:var(--muted); font-size:.68rem; }
+.scenario-pick { --heat:0; display:flex; flex-direction:column; align-items:center; gap:.25rem; min-width:0; min-height:145px; padding:.7rem .4rem; border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; text-align:center; cursor:pointer; }
+.scenario-pick[data-heat="good"] { background:color-mix(in srgb, #a8d7ae calc(var(--heat) * 65%), var(--panel)); }
+.scenario-pick[data-heat="bad"] { background:color-mix(in srgb, #f0a9a3 calc(var(--heat) * 65%), var(--panel)); }
+.scenario-pick.selected { outline:3px solid var(--ink); outline-offset:-3px; }
+.scenario-pick:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+.scenario-pick .team-logo { width:36px; height:36px; margin:0; }
+.scenario-pick-name { font-size:.7rem; font-weight:500; }
+.scenario-matchup-odds, .scenario-delta { color:var(--muted); font-size:.6rem; }
+.scenario-preview { margin-top:auto; font-size:.75rem; }
