@@ -61,10 +61,6 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .playoff-warning { grid-column:1 / -1; margin:0; }
 .method a { color:inherit; }
 .simulation-status { margin:1.5rem 0 .8rem; color:var(--muted); font-size:.75rem; line-height:1.6; }
-.odds-list { list-style:none; padding:0; margin:0; }
-.odds-list li { display:flex; align-items:center; gap:.5rem; padding:.55rem .85rem; border-top:1px solid var(--line); font-size:.75rem; }
-.odds-list li span { flex:1; }
-.odds-list li strong { font-variant-numeric:tabular-nums; }
 .weekly-schedule { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .schedule-game { padding:.75rem .9rem; border-top:1px solid var(--line); }
 .game-meta { color:var(--muted); font-size:.65rem; margin-bottom:.4rem; }
@@ -120,3 +116,23 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .seed-odds-team .team-logo { width:34px; height:34px; margin:0; }
 .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .seed-odds-empty { color:var(--muted); font-size:.7rem; }
+.seed-list li.playoff-cutoff { border-bottom:2px solid var(--ink); }
+.playoff-record { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.playoff-chance { min-width:3.5rem; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.playoff-chance small { display:block; color:var(--muted); font-size:.55rem; font-weight:400; text-transform:uppercase; }
+.projected-list { list-style:none; margin:0; padding:0; }
+.projected-list li { display:flex; align-items:center; gap:.45rem; min-height:54px; padding:.5rem .85rem; border-bottom:1px solid var(--line); font-size:.75rem; }
+.projected-list li.projected-cutoff { border-bottom:2px solid var(--ink); }
+.projected-wins { min-width:2.8rem; text-align:right; font-variant-numeric:tabular-nums; }
+.projected-wins small { display:block; color:var(--muted); font-size:.55rem; text-transform:uppercase; white-space:nowrap; }
+.projected-divisions-heading { margin-top:3.5rem; }
+.scenario-record { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin-top:1.25rem; font-size:.7rem; color:var(--muted); }
+.scenario-record:empty { display:none; }
+.scenario-record span { display:flex; flex-direction:column; gap:.25rem; }
+.scenario-record strong { color:var(--ink); font-size:1.05rem; font-variant-numeric:tabular-nums; }
+.seed-list li.long-shot-start { border-top:2px solid var(--ink); }
+.simulation-banner { position:sticky; top:0; z-index:20; width:100%; padding:.8rem max(1rem,calc((100vw - 1180px)/2)); background:#126b38; color:#fff; box-shadow:0 2px 8px #0003; }
+.simulation-banner[hidden] { display:none; }
+.simulation-banner-label { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.5rem; font-size:.78rem; line-height:1.3; }
+.simulation-progress { height:14px; overflow:hidden; background:#d4eadb; border:1px solid #fff9; }
+.simulation-progress-fill { width:0; height:100%; background:#4bd779; transition:width .15s linear; }

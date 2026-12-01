@@ -5,6 +5,7 @@ self.onmessage = ({data}) => {
   const games = completed.map(g => ({a:index.get(g.a), b:index.get(g.b), result:g.scores[0] === g.scores[1] ? 0 : g.scores[0] > g.scores[1] ? 1 : -1}));
   const future = remaining.map(g => ({a:index.get(g.a), b:index.get(g.b), p:g.p, tie:g.tie}));
   const counts = Array(teams.length).fill(0);
+  const winTotals = Array(teams.length).fill(0);
   const seedCounts = teams.map(()=>Array(7).fill(0));
   const outcomes = new Int8Array(iterations * future.length);
   const qualified = new Uint8Array(iterations * teams.length);
@@ -19,6 +20,7 @@ self.onmessage = ({data}) => {
       a.w+=score; b.w+=1-score; a.n++; b.n++;
       a.vs[g.b][0]+=score; a.vs[g.b][1]++; b.vs[g.a][0]+=1-score; b.vs[g.a][1]++;
     }
+    records.forEach((record,i)=>{winTotals[i]+=record.w;});
     const percent=(i, opponents) => { let w=0,n=0; for(const j of opponents){w+=records[i].vs[j][0];n+=records[i].vs[j][1];} return n ? w/n : null; };
     const overall=i=>records[i].n ? records[i].w/records[i].n : 0;
     function choose(group, mode) {
@@ -54,5 +56,5 @@ self.onmessage = ({data}) => {
     }
   }
   for(let n=0;n<iterations;n++){simulate(n);if((n+1)%500===0)self.postMessage({progress:n+1});}
-  self.postMessage({counts,seedCounts,iterations,outcomes,qualified}, [outcomes.buffer,qualified.buffer]);
+  self.postMessage({counts,seedCounts,winTotals,iterations,outcomes,qualified}, [outcomes.buffer,qualified.buffer]);
 };

@@ -18,9 +18,13 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
+  <div id="simulation-banner" class="simulation-banner" hidden>
+    <div class="simulation-banner-label"><strong>Playoff simulation running</strong><span id="simulation-percent">0%</span></div>
+    <div id="simulation-progress" class="simulation-progress" role="progressbar" aria-label="Playoff simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="simulation-progress-fill" class="simulation-progress-fill"></div></div>
+  </div>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="NFL standings home">NFL <span>STANDINGS</span></a>
     <div class="season-picker">
@@ -38,6 +42,7 @@
 
     <nav class="jump-nav" aria-label="Standings navigation">
       <a href="#playoffs">Playoffs</a>
+      <a href="#projected">Projected</a>
       <a href="#seeds">Seed odds</a>
       <a href="#scenarios">Scenarios</a>
       <a href="#schedule">Schedule</a>
@@ -52,7 +57,13 @@
       <p class="playoff-intro">Projected seeds and first-round matchups based on completed games. These are not clinching or elimination calculations.</p>
       <div id="playoff-picture" class="division-grid" aria-live="polite"></div>
       <div id="simulation-status" class="simulation-status" role="status" aria-live="polite"></div>
-      <div id="playoff-odds" class="division-grid"></div>
+    </section>
+
+    <section class="conference-section" id="projected" aria-labelledby="projected-title">
+      <div class="section-heading"><p class="eyebrow">Based on simulated seasons</p><h2 id="projected-title">Projected final standings</h2></div>
+      <p class="playoff-intro">Each division's most likely winner is shown first, ordered by average wins. The remaining teams are ordered by playoff chance, with the top three shown as wild cards. These are individual projections, not necessarily one simulated outcome.</p>
+      <p id="projected-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
+      <div id="projected-standings" class="division-grid"></div>
     </section>
 
     <section class="conference-section" id="seeds" aria-labelledby="seeds-title">
@@ -72,6 +83,7 @@
           <summary id="team-picker-summary" aria-labelledby="scenario-team-label team-picker-summary">Waiting for simulations…</summary>
           <div id="team-picker-options" class="team-picker-options"></div>
         </details>
+        <div id="scenario-record" class="scenario-record" aria-live="polite"></div>
         <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span>chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
         <div id="scenario-games"></div>
         <button type="button" id="scenario-reset" disabled>Clear selections</button>
@@ -98,6 +110,10 @@
     <section class="divisions-section" aria-labelledby="divisions-title" id="divisions">
       <div class="section-heading"><p class="eyebrow">Division races</p><h2 id="divisions-title">Divisions</h2></div>
       <div id="division-standings" class="division-grid" aria-live="polite"></div>
+      <div class="projected-divisions-heading"><p class="eyebrow">Based on simulated seasons</p><h2>Projected final division standings</h2></div>
+      <p class="playoff-intro">Teams are ordered by their simulated chance of winning the division. Average wins count a tie as half a win.</p>
+      <p id="projected-division-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
+      <div id="projected-divisions" class="division-grid"></div>
     </section>
 
     <section class="method" id="method" aria-labelledby="method-title">
@@ -109,6 +125,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
