@@ -60,3 +60,8 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .matchups li { display:flex; justify-content:space-between; padding:.35rem 0; font-size:.7rem; }
 .playoff-warning { grid-column:1 / -1; margin:0; }
 .method a { color:inherit; }
+.simulation-status { margin:1.5rem 0 .8rem; color:var(--muted); font-size:.75rem; line-height:1.6; }
+.odds-list { list-style:none; padding:0; margin:0; }
+.odds-list li { display:flex; align-items:center; gap:.5rem; padding:.55rem .85rem; border-top:1px solid var(--line); font-size:.75rem; }
+.odds-list li span { flex:1; }
+.odds-list li strong { font-variant-numeric:tabular-nums; }
