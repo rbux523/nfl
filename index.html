@@ -24,11 +24,18 @@
     </section>
 
     <nav class="jump-nav" aria-label="Standings navigation">
+      <a href="#playoffs">Playoffs</a>
       <a href="#afc">AFC</a>
       <a href="#nfc">NFC</a>
       <a href="#divisions">Divisions</a>
       <a href="#method">Method</a>
     </nav>
+
+    <section class="conference-section" id="playoffs" aria-labelledby="playoffs-title">
+      <div class="section-heading"><p class="eyebrow">If the season ended today</p><h2 id="playoffs-title">Playoff picture</h2></div>
+      <p class="playoff-intro">Projected seeds and first-round matchups based on completed games. These are not clinching or elimination calculations.</p>
+      <div id="playoff-picture" class="division-grid" aria-live="polite"></div>
+    </section>
 
     <section class="conference-section" aria-labelledby="afc-title" id="afc">
       <div class="section-heading"><p class="eyebrow">American Football Conference</p><h2 id="afc-title">AFC</h2></div>
@@ -48,7 +55,7 @@
     <section class="method" id="method" aria-labelledby="method-title">
       <p class="eyebrow">About the order</p>
       <h2 id="method-title">Tiebreakers are calculated from the games.</h2>
-      <p>Primary ordering is winning percentage. Tied teams are then resolved with the NFL’s regular-season division or conference procedure: head-to-head, division or conference record, common games, strength of victory, strength of schedule, point-ranking and net-point criteria, then net touchdowns. The full sequence appears below each table.</p>
+      <p>Primary ordering is winning percentage. Tied teams are then resolved with the NFL’s regular-season division or conference procedure: head-to-head, division or conference record, common games, strength of victory, strength of schedule, point-ranking and net-point criteria, then net touchdowns. Playoff seeds use division champions first, followed by wild cards, with division and wild-card tiebreakers applied as appropriate. <a href="https://www.nfl.com/standings/tie-breaking-procedures">Official NFL procedures</a>.</p>
       <p class="fine-print">Scores are fetched in your browser from ESPN’s public, undocumented scoreboard feed. This is a good zero-backend prototype, but it is not an official or contractual API; for a production product, use a licensed data provider or your own server-side cache. Rankings are calculated from completed regular-season games only and may differ from an official NFL playoff seed when league-specific administrative rulings apply.</p>
     </section>
   </main>

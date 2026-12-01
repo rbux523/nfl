@@ -46,3 +46,17 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
   main { padding-left: .75rem; padding-right: .75rem; }
   h1 { font-size: 2.65rem; }
 }
+.playoff-intro { color:var(--muted); font-size:.78rem; line-height:1.6; }
+.seed-list { list-style:none; padding:0; margin:0; }
+.seed-list li { display:flex; align-items:center; gap:.45rem; min-height:54px; padding:.5rem .85rem; border-bottom:1px solid var(--line); font-size:.75rem; }
+.seed-list li:nth-child(4) { border-bottom:2px solid var(--ink); }
+.seed-number { width:1.5rem; color:var(--red); font-weight:500; }
+.seed-team { flex:1; }
+.seed-team small { display:block; margin-top:.2rem; color:var(--muted); font-size:.6rem; text-transform:uppercase; }
+.matchups { padding:.9rem; }
+.matchups h4 { margin:0; font-size:.7rem; text-transform:uppercase; }
+.matchups p { color:var(--muted); font-size:.65rem; }
+.matchups ul { list-style:none; padding:0; margin:0; }
+.matchups li { display:flex; justify-content:space-between; padding:.35rem 0; font-size:.7rem; }
+.playoff-warning { grid-column:1 / -1; margin:0; }
+.method a { color:inherit; }
