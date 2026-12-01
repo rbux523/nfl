@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Live NFL division and conference standings calculated from completed ESPN game results.">
+  <title>NFL standings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="./" aria-label="NFL standings home">NFL <span>STANDINGS</span></a>
+    <div class="season-picker">
+      <label for="season">Season</label>
+      <select id="season" aria-label="Season"></select>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Regular season tracker</p>
+      <h1 id="page-title">Every game. Every tiebreaker.</h1>
+      <p id="status" class="status" role="status">Loading completed games…</p>
+    </section>
+
+    <nav class="jump-nav" aria-label="Standings navigation">
+      <a href="#afc">AFC</a>
+      <a href="#nfc">NFC</a>
+      <a href="#divisions">Divisions</a>
+      <a href="#method">Method</a>
+    </nav>
+
+    <section class="conference-section" aria-labelledby="afc-title" id="afc">
+      <div class="section-heading"><p class="eyebrow">American Football Conference</p><h2 id="afc-title">AFC</h2></div>
+      <div id="afc-standings" class="standings-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="conference-section" aria-labelledby="nfc-title" id="nfc">
+      <div class="section-heading"><p class="eyebrow">National Football Conference</p><h2 id="nfc-title">NFC</h2></div>
+      <div id="nfc-standings" class="standings-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="divisions-section" aria-labelledby="divisions-title" id="divisions">
+      <div class="section-heading"><p class="eyebrow">Division races</p><h2 id="divisions-title">Divisions</h2></div>
+      <div id="division-standings" class="division-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="method" id="method" aria-labelledby="method-title">
+      <p class="eyebrow">About the order</p>
+      <h2 id="method-title">Tiebreakers are calculated from the games.</h2>
+      <p>Primary ordering is winning percentage. Tied teams are then resolved with the NFL’s regular-season division or conference procedure: head-to-head, division or conference record, common games, strength of victory, strength of schedule, point-ranking and net-point criteria, then net touchdowns. The full sequence appears below each table.</p>
+      <p class="fine-print">Scores are fetched in your browser from ESPN’s public, undocumented scoreboard feed. This is a good zero-backend prototype, but it is not an official or contractual API; for a production product, use a licensed data provider or your own server-side cache. Rankings are calculated from completed regular-season games only and may differ from an official NFL playoff seed when league-specific administrative rulings apply.</p>
+    </section>
+  </main>
+
+  <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
+  <script src="app.js"></script>
+</body>
+</html>
