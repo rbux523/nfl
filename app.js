@@ -174,6 +174,13 @@ function getWeeks(season) {
   if (!scheduleCache) scheduleCache=Promise.all(Array.from({length:Number(season)>=2021?18:17}, (_,i) => fetch(`${ESPN}?dates=${season}&seasontype=2&week=${i+1}&limit=1000`).then(r => { if (!r.ok) throw new Error('Schedule unavailable'); return r.json(); })));
   return scheduleCache;
 }
+function scheduleDate(event) {
+  const competition=event.competitions?.[0], date=new Date(event.date);
+  if (!Number.isFinite(date.getTime())) return 'Date and time TBD';
+  const timeTbd=competition?.timeValid === false || /\bTBD\b/i.test(competition?.status?.type?.detail || event.status?.type?.detail || '');
+  if (timeTbd) return `${date.toLocaleDateString([], {month:'short',day:'numeric',timeZone:'America/New_York'})} · Time TBD`;
+  return date.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
 async function loadWeeklySchedule(season, request) {
   const status=$('#schedule-status'), container=$('#weekly-schedule');
   status.textContent='Loading weekly schedule…'; container.innerHTML=''; $('#schedule-week').disabled=true; $('#schedule-week').innerHTML='<option>Loading…</option>';
@@ -196,7 +203,7 @@ async function loadWeeklySchedule(season, request) {
         if(!home || !away)return '';
         const type=c.status?.type, canceled=type?.name==='STATUS_CANCELED', completed=type?.completed;
         const live=type?.state==='in';
-        const when=canceled ? 'Canceled' : completed ? 'Final' : live ? (type.shortDetail || 'In progress') : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+        const when=canceled ? 'Canceled' : completed ? 'Final' : live ? (type.shortDetail || 'In progress') : scheduleDate(e);
         const result=completed || live ? `${away.team.abbreviation} ${away.score} · ${home.team.abbreviation} ${home.score}` : canceled ? 'Canceled' : 'Loading…';
         if(!completed && !canceled && !live)upcoming.push(e);
         return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
