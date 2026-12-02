@@ -180,33 +180,35 @@ async function loadWeeklySchedule(season, request) {
   try {
     const weeks=await getWeeks(season);
     if(request!==seasonRequest)return;
-    const all=[];
-    container.innerHTML=weeks.map((week,index)=>{
-      const games=(week.events || []).filter(e=>e.season?.year===Number(season) && e.season?.type===2).sort((a,b)=>a.date.localeCompare(b.date));
-      games.forEach(e=>all.push(e));
-      return `<section class="standing-card week-card"><div class="card-title"><h3>Week ${index+1}</h3><span>${games.length} games</span></div><div>${games.map(e=>{
+    const weeksWithGames=weeks.map(week=>(week.events || []).filter(e=>e.season?.year===Number(season) && e.season?.type===2).sort((a,b)=>a.date.localeCompare(b.date)));
+    const openWeek=weeksWithGames.findIndex(games=>games.some(e=>e.competitions?.[0]?.status?.type?.state==='in' || e.competitions?.[0]?.status?.type?.state==='pre'));
+    const upcoming=[];
+    let total=0;
+    container.innerHTML=weeksWithGames.map((games,index)=>{
+      total+=games.length;
+      return `<details class="standing-card week-card"${index===openWeek?' open':''}><summary class="card-title"><h3>Week ${index+1}</h3><span>${games.length} games</span></summary><div>${games.map(e=>{
         const c=e.competitions?.[0], away=c?.competitors?.find(t=>t.homeAway==='away'),home=c?.competitors?.find(t=>t.homeAway==='home');
         if(!home || !away)return '';
-        const completed=c.status?.type?.completed;
-        const canceled=c.status?.type?.name==='STATUS_CANCELED';
-        const when=canceled ? 'Canceled' : completed ? `Final · ${away.score}–${home.score}` : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">Loading…</span></div></div>`;
-      }).join('')}</div></section>`;
+        const type=c.status?.type, canceled=type?.name==='STATUS_CANCELED', completed=type?.completed;
+        const live=type?.state==='in';
+        const when=canceled ? 'Canceled' : completed ? 'Final' : live ? (type.shortDetail || 'In progress') : new Date(e.date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+        const result=completed || live ? `${away.team.abbreviation} ${away.score} · ${home.team.abbreviation} ${home.score}` : canceled ? 'Canceled' : 'Loading…';
+        if(!completed && !canceled && !live)upcoming.push(e);
+        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
+      }).join('')}</div></details>`;
     }).join('');
     let next=0, done=0, missing=0;
-    // Prioritize future games, which are also used for the playoff simulations.
-    all.sort((a,b)=>Number(a.competitions[0].status.type.completed)-Number(b.competitions[0].status.type.completed));
-    async function fetchNext(){while(next<all.length){
-      const event=all[next++], prediction=await getPrediction(event);
+    async function fetchNext(){while(next<upcoming.length){
+      const event=upcoming[next++], prediction=await getPrediction(event);
       if(request!==seasonRequest)return;
       const c=event.competitions[0].competitors, away=c.find(t=>t.homeAway==='away'), home=c.find(t=>t.homeAway==='home');
       const node=document.getElementById(`prediction-${event.id}`);
       if(node) node.textContent=prediction ? `${away.team.abbreviation} ${prediction.away.toFixed(1)}% · ${home.team.abbreviation} ${prediction.home.toFixed(1)}%` : 'Prediction unavailable';
       if(!prediction)missing++; done++;
-      status.textContent=`Loading matchup predictions… ${done} of ${all.length}`;
+      status.textContent=`Loading matchup predictions… ${done} of ${upcoming.length}`;
     }}
     await Promise.all(Array.from({length:8},fetchNext));
-    if(request===seasonRequest)status.textContent=`${all.length} games · ESPN matchup predictions${missing ? ` · ${missing} unavailable` : ''}`;
+    if(request===seasonRequest)status.textContent=`${total} games · ESPN predictions for upcoming games${missing ? ` · ${missing} unavailable` : ''}`;
   } catch(error) {if(request===seasonRequest) status.textContent='Weekly schedule unavailable. Please try again later.';}
 }
 let scenarioData = null;
