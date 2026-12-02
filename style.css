@@ -138,9 +138,6 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .simulation-progress-fill { width:0; height:100%; background:#4bd779; transition:width .15s linear; }
 
 .weekly-schedule { grid-template-columns:minmax(0,1fr); }
-.week-card > summary { cursor:pointer; list-style:none; min-height:48px; }
-.week-card > summary::-webkit-details-marker { display:none; }
-.week-card > summary::after { content:'+'; margin-left:.75rem; font-size:1.2rem; }
-.week-card[open] > summary::after { content:'−'; }
-.week-card > summary h3 { flex:1; }
-.week-card > summary:focus-visible { outline:3px solid var(--red); outline-offset:-3px; }
+.week-card[hidden] { display:none; }
+.week-picker { display:flex; align-items:center; gap:.7rem; margin-top:1rem; font-size:.72rem; text-transform:uppercase; }
+.week-picker select { min-height:44px; }

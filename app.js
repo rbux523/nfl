@@ -176,17 +176,22 @@ function getWeeks(season) {
 }
 async function loadWeeklySchedule(season, request) {
   const status=$('#schedule-status'), container=$('#weekly-schedule');
-  status.textContent='Loading weekly schedule…'; container.innerHTML='';
+  status.textContent='Loading weekly schedule…'; container.innerHTML=''; $('#schedule-week').disabled=true; $('#schedule-week').innerHTML='<option>Loading…</option>';
   try {
     const weeks=await getWeeks(season);
     if(request!==seasonRequest)return;
     const weeksWithGames=weeks.map(week=>(week.events || []).filter(e=>e.season?.year===Number(season) && e.season?.type===2).sort((a,b)=>a.date.localeCompare(b.date)));
-    const openWeek=weeksWithGames.findIndex(games=>games.some(e=>e.competitions?.[0]?.status?.type?.state==='in' || e.competitions?.[0]?.status?.type?.state==='pre'));
+    const liveWeek=weeksWithGames.findIndex(games=>games.some(e=>e.competitions?.[0]?.status?.type?.state==='in'));
+    const upcomingWeek=weeksWithGames.findIndex(games=>games.some(e=>e.competitions?.[0]?.status?.type?.state==='pre'));
+    const selectedWeek=liveWeek>=0 ? liveWeek : upcomingWeek>=0 ? upcomingWeek : weeksWithGames.reduce((last,games,index)=>games.length ? index : last,0);
+    const selector=$('#schedule-week');
+    selector.innerHTML=weeksWithGames.map((_,index)=>`<option value="${index}">Week ${index+1}</option>`).join('');
+    selector.value=String(selectedWeek); selector.disabled=false;
     const upcoming=[];
     let total=0;
     container.innerHTML=weeksWithGames.map((games,index)=>{
       total+=games.length;
-      return `<details class="standing-card week-card"${index===openWeek?' open':''}><summary class="card-title"><h3>Week ${index+1}</h3><span>${games.length} games</span></summary><div>${games.map(e=>{
+      return `<section class="standing-card week-card" data-week="${index}"${index===selectedWeek?'':' hidden'}><div class="card-title"><h3>Week ${index+1}</h3><span>${games.length} games</span></div><div>${games.map(e=>{
         const c=e.competitions?.[0], away=c?.competitors?.find(t=>t.homeAway==='away'),home=c?.competitors?.find(t=>t.homeAway==='home');
         if(!home || !away)return '';
         const type=c.status?.type, canceled=type?.name==='STATUS_CANCELED', completed=type?.completed;
@@ -195,7 +200,7 @@ async function loadWeeklySchedule(season, request) {
         const result=completed || live ? `${away.team.abbreviation} ${away.score} · ${home.team.abbreviation} ${home.score}` : canceled ? 'Canceled' : 'Loading…';
         if(!completed && !canceled && !live)upcoming.push(e);
         return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
-      }).join('')}</div></details>`;
+      }).join('')}</div></section>`;
     }).join('');
     let next=0, done=0, missing=0;
     async function fetchNext(){while(next<upcoming.length){
@@ -211,6 +216,9 @@ async function loadWeeklySchedule(season, request) {
     if(request===seasonRequest)status.textContent=`${total} games · ESPN predictions for upcoming games${missing ? ` · ${missing} unavailable` : ''}`;
   } catch(error) {if(request===seasonRequest) status.textContent='Weekly schedule unavailable. Please try again later.';}
 }
+$('#schedule-week').addEventListener('change',event=>{
+  $('#weekly-schedule').querySelectorAll('[data-week]').forEach(week=>{week.hidden=week.dataset.week!==event.target.value;});
+});
 let scenarioData = null;
 const scenarioSelections = new Map();
 function scenarioRecords(team, games, selections) {
