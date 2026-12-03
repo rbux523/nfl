@@ -352,7 +352,9 @@ function updateScenarioOdds() {
   }
   const hasSeeds=selectedScenarioSeeds.size>0;
   $('#scenario-odds').textContent=matches && hasSeeds ? `${(100*made/matches).toFixed(1)}%` : '—';
-  $('#scenario-odds-label').textContent=selectedScenarioSeeds.size===7 ? 'chance to make the playoffs' : hasSeeds ? 'chance of selected seeds' : 'select at least one seed';
+  const selected=[...selectedScenarioSeeds].sort((a,b)=>a-b).map(seed=>`${seed}${seed===1?'st':seed===2?'nd':seed===3?'rd':'th'}`);
+  const selectedLabel=selected.length===1 ? selected[0] : selected.length===2 ? selected.join(' or ') : `${selected.slice(0,-1).join(', ')}, or ${selected[selected.length-1]}`;
+  $('#scenario-odds-label').textContent=selectedScenarioSeeds.size===7 ? 'chance to make the playoffs' : hasSeeds ? `chance of the ${selectedLabel} seed` : 'select at least one seed';
   $('#scenario-seeds').innerHTML=`<div class="scenario-seed-heading"><h3>Include seeds</h3><button type="button" class="scenario-seed-all" data-seed-all>${hasSeeds ? 'Unselect all' : 'Select all'}</button></div><div class="scenario-seed-grid">${seedMatches.map((count,i)=>`<button type="button" data-seed-choice="${i+1}" aria-pressed="${selectedScenarioSeeds.has(i+1)}"><span>Seed ${i+1}</span><strong>${matches ? `${(100*count/matches).toFixed(1)}%` : '—'}</strong></button>`).join('')}</div>`;
   $('#scenario-sample').textContent=matches ? `${matches.toLocaleString()} matching simulations.${matches<100 ? ' Small sample: estimate may be unstable.' : ''}` : 'No matching simulations. Clear a pick to see an estimate.';
   for(const index of indexes) {
