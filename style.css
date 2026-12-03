@@ -241,3 +241,6 @@ section[id] { scroll-margin-top:0; }
 @media (max-width:380px) { .scenario-week .scenario-pick-team small { font-size:.53rem; } }
 #scenario-games .scenario-week .scenario-pick { display:flex; align-items:center; justify-content:space-between; gap:.4rem; min-height:48px; padding:.4rem .7rem; }
 #scenario-games .scenario-delta { color:var(--muted); font-size:.62rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#scenario-games .scenario-week .scenario-pick { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; }
+#scenario-games .scenario-pick-impact { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; }
+#scenario-games .scenario-preview, #scenario-games .scenario-delta { display:block; margin:0; line-height:1.2; }
