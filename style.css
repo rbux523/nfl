@@ -202,8 +202,8 @@ section[id] { scroll-margin-top:0; }
 .scenario-week .scenario-matchup { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
 .scenario-week .scenario-pick { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:.35rem; min-height:56px; padding:.35rem .45rem; border:0; background:#fff; text-align:left; }
 .scenario-week .scenario-pick + .scenario-pick { border-left:1px solid var(--line); }
-.scenario-week .scenario-pick[data-heat="good"] { background:color-mix(in srgb, #70c78a calc(var(--heat) * 85%), white); }
-.scenario-week .scenario-pick[data-heat="bad"] { background:color-mix(in srgb, #e88179 calc(var(--heat) * 85%), white); }
+.scenario-week .scenario-pick[data-heat="good"] { background:color-mix(in srgb, #8bcf9d calc(var(--heat) * 75%), white); }
+.scenario-week .scenario-pick[data-heat="bad"] { background:color-mix(in srgb, #ed9993 calc(var(--heat) * 75%), white); }
 .scenario-week .scenario-pick .team-logo { width:26px; height:26px; }
 .scenario-pick-team, .scenario-pick-impact { display:flex; flex-direction:column; gap:.15rem; min-width:0; }
 .scenario-pick-team strong { font-size:.72rem; }
@@ -220,15 +220,6 @@ section[id] { scroll-margin-top:0; }
 .scenario-seed-heading h3 { margin:0; }
 .scenario-seed-all { min-height:36px; padding:.3rem .5rem; border:0; background:transparent; color:var(--ink); font:inherit; font-size:.65rem; text-decoration:underline; cursor:pointer; }
 .scenario-seed-all:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
-@media (max-width:720px) {
-  .scenario-week .scenario-matchup { grid-template-columns:minmax(0,1fr); }
-  .scenario-week .scenario-pick { grid-template-columns:30px minmax(0,1fr) auto; min-height:48px; padding:.35rem .65rem; gap:.5rem; }
-  .scenario-week .scenario-pick + .scenario-pick { border-left:0; border-top:1px solid var(--line); }
-  .scenario-week .scenario-game + .scenario-game { border-top:2px solid var(--ink); }
-  .scenario-week .scenario-pick .team-logo { width:28px; height:28px; }
-  .scenario-week .scenario-preview { font-size:.75rem; }
-  .scenario-pick-team small, .scenario-pick-impact small { font-size:.65rem; }
-}
 .scenario-games-controls[hidden] { display:none; }
 .scenario-games-controls h3 { margin:0 0 .4rem; font-size:.8rem; text-transform:uppercase; }
 .scenario-games-controls #scenario-reset { margin:0; }
@@ -245,3 +236,6 @@ section[id] { scroll-margin-top:0; }
 .seed-scenario-list li small.down { color:#b31515; }
 #seed-scenario-reset { margin:0; min-height:44px; padding:.5rem .8rem; border:1px solid var(--ink); background:var(--panel); color:var(--ink); font:inherit; font-size:.7rem; cursor:pointer; }
 #seed-scenario-reset:disabled { opacity:.45; cursor:default; }
+
+#seed-scenario-games .scenario-pick { display:flex; align-items:center; justify-content:center; min-height:48px; }
+@media (max-width:380px) { .scenario-week .scenario-pick-team small { font-size:.53rem; } }

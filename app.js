@@ -366,7 +366,7 @@ function updateScenarioOdds() {
       const selected=scenarioSelections.get(index)===result;
       button.setAttribute('aria-pressed',String(selected));
       button.classList.toggle('selected',selected);
-      button.style.setProperty('--heat',delta===null ? '0' : Math.min(Math.abs(delta)/6,1).toFixed(3));
+      button.style.setProperty('--heat',delta===null ? '0' : Math.min(Math.abs(delta)/10,1).toFixed(3));
       button.dataset.heat=delta===null ? 'none' : delta>0.05 ? 'good' : delta<-.05 ? 'bad' : 'neutral';
       button.querySelector('.scenario-preview').textContent=!hasSeeds ? 'Select a seed' : chance===null ? 'No matches' : `${(chance*100).toFixed(1)}% ${selectedScenarioSeeds.size===7 ? 'playoffs' : 'seed odds'}`;
       button.querySelector('.scenario-delta').textContent=delta===null ? '' : `${delta>0?'+':''}${delta.toFixed(1)} pts${count<100 ? ' · low sample' : ''}`;
@@ -386,7 +386,7 @@ function renderScenarioTeam() {
   $('#scenario-games-controls').hidden=!ordered.length;
   $('#scenario-games').innerHTML=ordered.length ? `<p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
-    const option=(t,result,p) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-team"><strong>${t.short}</strong><small>${result===-1?'Away':'Home'} · ${game.predictionAvailable ? `${(p*100).toFixed(1)}% win` : 'Odds unavailable'}</small></span><span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
+    const option=(t,result,p) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-team"><small>${game.predictionAvailable ? `${(p*100).toFixed(1)}% win` : 'Odds unavailable'}</small></span><span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
     return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-matchup">${option(away,-1,game.awayP)}${option(home,1,game.p)}</div></div>`;
   }).join('')}</div></section>`).join('')}` : '<p class="playoff-intro">No remaining games.</p>';
   updateScenarioOdds();
@@ -481,7 +481,7 @@ function setupSeedScenarios() {
   games.map((game,index)=>({game,index,event:events[index]})).sort((a,b)=>(a.event.week?.number || 99)-(b.event.week?.number || 99) || a.event.date.localeCompare(b.event.date)).forEach(item=>{const week=item.event.week?.number || 'TBD';if(!weeks.has(week))weeks.set(week,[]);weeks.get(week).push(item);});
   $('#seed-scenario-games').innerHTML=[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b),home=teams.find(t=>t.id===game.a);
-    const option=(team,result)=>`<button type="button" class="scenario-pick" data-seed-game="${index}" data-result="${result}" aria-pressed="false" aria-label="${team.name} wins">${logoFor(team)}<span class="scenario-pick-team"><strong>${team.short}</strong><small>${result===-1?'Away':'Home'}</small></span></button>`;
+    const option=(team,result)=>`<button type="button" class="scenario-pick" data-seed-game="${index}" data-result="${result}" aria-pressed="false" aria-label="${team.name} wins">${logoFor(team)}</button>`;
     return `<div class="scenario-game"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('');
   $('#seed-scenario-controls').hidden=games.length===0;
