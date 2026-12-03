@@ -200,7 +200,6 @@ function renderScheduleStrength(events, season, projection = null) {
 function render() {
   const teams=[...state.teams.values()];
   $('#playoff-picture').innerHTML = ['AFC','NFC'].map(conference => playoffCard(conference, teams.filter(t => t.conference === conference), Number($('#season').value))).join('');
-  ['AFC','NFC'].forEach(conference => { const conferenceTeams=teams.filter(t=>t.conference===conference); $(`#${conference.toLowerCase()}-standings`).innerHTML=table(`${conference} conference`,rank(conferenceTeams,'conference'),CONFERENCE_RULES); });
   renderDivisionStandings(teams);
   if (state.unresolved.size) $('#playoff-picture').insertAdjacentHTML('afterbegin', '<p class="error playoff-warning">Some ties need official resolution; alphabetical order is shown.</p>');
 }
@@ -503,7 +502,7 @@ async function loadSeason(season) {
     if (state.unresolved.size) $('#status').textContent += ' · Some ties need official resolution';
     if(Number(season)===CURRENT_SEASON) runSimulation(season,request);
     loadWeeklySchedule(season,request);
-  } catch (error) { $('#afc-standings').innerHTML=`<p class="error">Couldn’t load ESPN data: ${error.message}</p>`; $('#nfc-standings').innerHTML=''; $('#division-standings').innerHTML=''; $('#playoff-picture').innerHTML='<p class="error">Playoff picture unavailable. Please try again.</p>'; $('#schedule-strength-tables').innerHTML='<p class="error">Schedule strength unavailable.</p>'; $('#status').textContent='Data unavailable.'; }
+  } catch (error) { $('#division-standings').innerHTML=''; $('#playoff-picture').innerHTML='<p class="error">Couldn’t load ESPN data. Please try again.</p>'; $('#schedule-strength-tables').innerHTML='<p class="error">Schedule strength unavailable.</p>'; $('#status').textContent='Data unavailable.'; }
 }
 // Hide navigation on downward scroll and reveal it as soon as the user scrolls up.
 const jumpNav=$('.jump-nav');
