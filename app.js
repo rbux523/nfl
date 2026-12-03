@@ -369,7 +369,8 @@ function updateScenarioOdds() {
       button.style.setProperty('--heat',delta===null ? '0' : Math.min(Math.abs(delta)/10,1).toFixed(3));
       button.dataset.heat=delta===null ? 'none' : delta>0.05 ? 'good' : delta<-.05 ? 'bad' : 'neutral';
       const roundedDelta=delta===null ? null : Math.round(delta*10)/10;
-      button.querySelector('.scenario-delta').textContent=roundedDelta===null ? '—' : `${roundedDelta>0?'+':''}${roundedDelta.toFixed(1)}%`;
+      button.querySelector('.scenario-preview').textContent=chance===null ? '—' : `${(chance*100).toFixed(1)}%`;
+      button.querySelector('.scenario-delta').textContent=roundedDelta===null ? '' : `${roundedDelta>0?'+':''}${roundedDelta.toFixed(1)}%`;
       button.setAttribute('aria-label',`${button.dataset.teamName} wins: ${!hasSeeds ? 'select at least one seed' : chance===null ? 'no matching simulations' : `${(chance*100).toFixed(1)}% ${selectedScenarioSeeds.size===7 ? 'playoff' : 'selected-seed'} chance, ${delta>0?'+':''}${delta.toFixed(1)} percentage points`}`);
       button.title=!hasSeeds ? 'Select at least one seed' : chance===null ? 'No matching simulated seasons' : `Change in percentage points · ${count.toLocaleString()} matching simulations${count<100 ? ' · small sample' : ''}`;
     }
@@ -386,7 +387,7 @@ function renderScenarioTeam() {
   $('#scenario-games-controls').hidden=!ordered.length;
   $('#scenario-games').innerHTML=ordered.length ? `<p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
-    const option=(t,result) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<strong class="scenario-delta">—</strong></button>`;
+    const option=(t,result) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
     return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('')}` : '<p class="playoff-intro">No remaining games.</p>';
   updateScenarioOdds();
