@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
   <div id="simulation-banner" class="simulation-banner" hidden>
@@ -38,6 +38,7 @@
       <a href="#divisions">Divisions</a>
       <a href="#seeds" data-projection>Seed odds</a>
       <a href="#scenarios" data-projection>Scenarios</a>
+      <a href="#seed-scenarios" data-projection>Seed scenarios</a>
       <a href="#schedule">Schedule</a>
       <a href="#schedule-strength">Schedule strength</a>
       <a href="#method">Tiebreakers</a>
@@ -103,8 +104,28 @@
         <div id="scenario-record" class="scenario-record" aria-live="polite"></div>
         <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span id="scenario-odds-label">chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
         <div id="scenario-seeds" class="scenario-seeds" aria-live="polite"></div>
+        <div id="scenario-games-controls" class="scenario-games-controls" hidden>
+          <h3>Remaining games</h3>
+          <button type="button" id="scenario-reset" disabled>Clear game picks</button>
+        </div>
         <div id="scenario-games"></div>
-        <button type="button" id="scenario-reset" disabled>Clear game picks</button>
+      </div>
+    </section>
+
+    <section class="conference-section" id="seed-scenarios" data-projection aria-labelledby="seed-scenarios-title">
+      <div class="section-heading"><h2 id="seed-scenarios-title">Seed scenarios</h2></div>
+      <div class="scenario-panel seed-scenario-panel">
+        <div class="seed-scenario-selectors">
+          <label for="seed-scenario-conference">Conference<select id="seed-scenario-conference" disabled><option value="AFC">AFC</option><option value="NFC">NFC</option></select></label>
+          <label for="seed-scenario-seed">Seed<select id="seed-scenario-seed" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+        </div>
+        <p id="seed-scenario-status" class="simulation-status" role="status">Waiting for simulations…</p>
+        <div id="seed-scenario-teams" aria-live="polite"></div>
+        <div id="seed-scenario-controls" class="scenario-games-controls" hidden>
+          <h3>Remaining games</h3>
+          <button type="button" id="seed-scenario-reset" disabled>Clear game picks</button>
+        </div>
+        <div id="seed-scenario-games"></div>
       </div>
     </section>
 
@@ -192,6 +213,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=46"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>

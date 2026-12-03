@@ -378,13 +378,13 @@ function updateScenarioOdds() {
 }
 function renderScenarioTeam() {
   if(!scenarioData)return;
-  scenarioSelections.clear();
   const {teams,games,events}=scenarioData, team=teams.find(t=>t.id===$('#scenario-team').value);
   if(!team)return;
   const ordered=games.map((game,index)=>({game,index,event:events[index]})).sort((a,b)=>(a.event.week?.number || 99)-(b.event.week?.number || 99) || a.event.date.localeCompare(b.event.date));
   const weeks=new Map();
   ordered.forEach(item=>{const week=item.event.week?.number || 'TBD'; if(!weeks.has(week))weeks.set(week,[]); weeks.get(week).push(item);});
-  $('#scenario-games').innerHTML=ordered.length ? `<h3>Remaining games</h3><p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
+  $('#scenario-games-controls').hidden=!ordered.length;
+  $('#scenario-games').innerHTML=ordered.length ? `<p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
     const option=(t,result,p) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-team"><strong>${t.short}</strong><small>${result===-1?'Away':'Home'} · ${game.predictionAvailable ? `${(p*100).toFixed(1)}% win` : 'Odds unavailable'}</small></span><span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
     return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-matchup">${option(away,-1,game.awayP)}${option(home,1,game.p)}</div></div>`;
@@ -392,7 +392,7 @@ function renderScenarioTeam() {
   updateScenarioOdds();
 }
 function setupScenarios(data,teams,games,events) {
-  scenarioData={teams,games,events,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations};
+  scenarioData={teams,games,events,outcomes:data.outcomes,qualified:data.qualified,seedCounts:data.seedCounts,iterations:data.iterations};
   const select=$('#scenario-team');
   select.innerHTML=[...teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
   select.value=teams.find(t=>t.short==='SEA')?.id || select.value;
@@ -401,6 +401,7 @@ function setupScenarios(data,teams,games,events) {
   $('#team-picker').classList.remove('is-disabled');
   updateTeamPicker();
   renderScenarioTeam();
+  setupSeedScenarios();
 }
 function updateTeamPicker() {
   const team=scenarioData?.teams.find(t=>t.id===$('#scenario-team').value);
@@ -447,6 +448,56 @@ $('#scenario-reset').addEventListener('click',()=>{
   scenarioSelections.clear();
   updateScenarioOdds();
 });
+const seedScenarioSelections=new Map();
+function updateSeedScenario() {
+  if(!scenarioData)return;
+  const {teams,games,outcomes,qualified,seedCounts,iterations}=scenarioData;
+  const conference=$('#seed-scenario-conference').value, seed=Number($('#seed-scenario-seed').value);
+  const indexes=teams.map((team,i)=>team.conference===conference?i:-1).filter(i=>i>=0);
+  const counts=Array(teams.length).fill(0);
+  let matches=0;
+  for(let run=0;run<iterations;run++) {
+    const offset=run*games.length;
+    let match=true;
+    for(const [game,result] of seedScenarioSelections) if(outcomes[offset+game]!==result){match=false;break;}
+    if(!match)continue;
+    matches++;
+    for(const i of indexes) if(qualified[run*teams.length+i]===seed)counts[i]++;
+  }
+  $('#seed-scenario-status').textContent=matches ? `${matches.toLocaleString()} matching simulations${matches<100?' · Small sample; estimates may be unstable':''}. ${seedScenarioSelections.size?'Changes are compared with no picks.':''}` : 'No matching simulations. Clear a game pick to see odds.';
+  const rows=indexes.map(i=>({team:teams[i],chance:matches?counts[i]/matches:null,base:seedCounts[i][seed-1]/iterations})).filter(x=>x.chance!==null && x.chance>.01).sort((a,b)=>b.chance-a.chance || a.team.name.localeCompare(b.team.name));
+  $('#seed-scenario-teams').innerHTML=matches ? `<h3 class="seed-scenario-heading">${conference} · Seed ${seed}</h3>${rows.length?`<ol class="seed-scenario-list">${rows.map(({team,chance,base})=>{const delta=(chance-base)*100;return `<li>${logoFor(team)}<span>${team.name}</span><strong>${(chance*100).toFixed(1)}%</strong>${seedScenarioSelections.size?`<small class="${delta>0.05?'up':delta<-.05?'down':''}">${delta>0?'+':''}${delta.toFixed(1)} pts</small>`:''}</li>`;}).join('')}</ol>`:'<p class="playoff-intro">No teams above 1% in these simulations.</p>'}` : '';
+  $('#seed-scenario-games').querySelectorAll('button[data-seed-game]').forEach(button=>{
+    const selected=seedScenarioSelections.get(Number(button.dataset.seedGame))===Number(button.dataset.result);
+    button.setAttribute('aria-pressed',String(selected));button.classList.toggle('selected',selected);
+  });
+  $('#seed-scenario-reset').disabled=seedScenarioSelections.size===0;
+}
+function setupSeedScenarios() {
+  if(!scenarioData)return;
+  const {teams,games,events}=scenarioData;
+  $('#seed-scenario-conference').disabled=false; $('#seed-scenario-seed').disabled=false;
+  const weeks=new Map();
+  games.map((game,index)=>({game,index,event:events[index]})).sort((a,b)=>(a.event.week?.number || 99)-(b.event.week?.number || 99) || a.event.date.localeCompare(b.event.date)).forEach(item=>{const week=item.event.week?.number || 'TBD';if(!weeks.has(week))weeks.set(week,[]);weeks.get(week).push(item);});
+  $('#seed-scenario-games').innerHTML=[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
+    const away=teams.find(t=>t.id===game.b),home=teams.find(t=>t.id===game.a);
+    const option=(team,result)=>`<button type="button" class="scenario-pick" data-seed-game="${index}" data-result="${result}" aria-pressed="false" aria-label="${team.name} wins">${logoFor(team)}<span class="scenario-pick-team"><strong>${team.short}</strong><small>${result===-1?'Away':'Home'}</small></span></button>`;
+    return `<div class="scenario-game"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
+  }).join('')}</div></section>`).join('');
+  $('#seed-scenario-controls').hidden=games.length===0;
+  updateSeedScenario();
+}
+$('#seed-scenario-conference').addEventListener('change',updateSeedScenario);
+$('#seed-scenario-seed').addEventListener('change',updateSeedScenario);
+$('#seed-scenario-games').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-seed-game]');
+  if(!button || !scenarioData)return;
+  const game=Number(button.dataset.seedGame),result=Number(button.dataset.result);
+  if(seedScenarioSelections.get(game)===result)seedScenarioSelections.delete(game);
+  else seedScenarioSelections.set(game,result);
+  updateSeedScenario();
+});
+$('#seed-scenario-reset').addEventListener('click',()=>{seedScenarioSelections.clear();updateSeedScenario();});
 function movementIndicator(currentPosition, projectedPosition) {
   const delta=currentPosition-projectedPosition;
   const text=delta>0?`+${delta}`:delta<0?String(delta):'—';
@@ -504,7 +555,7 @@ let simulationWorker = null;
 async function runSimulation(season, request) {
   const status = $('#simulation-status');
   if (Number(season) !== CURRENT_SEASON) { status.textContent = 'Playoff simulations are available for the current season.'; return; }
-  if (!window.Worker) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are not supported by this browser.'; status.textContent = 'Playoff simulations are not supported by this browser.'; $('#scenario-sample').textContent='Playoff simulations are not supported by this browser.'; $('#seed-status').textContent='Seed odds are not supported by this browser.'; $('#projected-status').textContent='Projected standings are not supported by this browser.'; $('#projected-division-status').textContent='Projected division standings are not supported by this browser.'; return; }
+  if (!window.Worker) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are not supported by this browser.'; status.textContent = 'Playoff simulations are not supported by this browser.'; $('#scenario-sample').textContent='Playoff simulations are not supported by this browser.'; $('#seed-scenario-status').textContent='Playoff simulations are not supported by this browser.'; $('#seed-status').textContent='Seed odds are not supported by this browser.'; $('#projected-status').textContent='Projected standings are not supported by this browser.'; $('#projected-division-status').textContent='Projected division standings are not supported by this browser.'; return; }
   status.textContent = 'Loading remaining schedule and ESPN predictions…';
   try {
     const weeks = await getWeeks(season);
@@ -513,7 +564,7 @@ async function runSimulation(season, request) {
     if (events.length !== 272 || state.teams.size !== 32) throw new Error('The complete schedule or team data is unavailable');
     const remaining = events.filter(e=>!e.competitions?.[0]?.status?.type?.completed);
     if (events.length - remaining.length !== state.games.length) throw new Error('Schedule and completed results do not match');
-    if (!remaining.length) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='The regular season is complete; the full schedule above uses final records.'; status.textContent='The regular season is complete; current seeds are shown above.'; $('#scenario-sample').textContent='The regular season is complete; there are no remaining games to explore.'; $('#seed-status').textContent='The regular season is complete; current seeds are shown above.'; $('#projected-status').textContent='The regular season is complete; current standings are shown above.'; $('#projected-division-status').textContent='The regular season is complete; final division standings are shown above.'; return; }
+    if (!remaining.length) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='The regular season is complete; the full schedule above uses final records.'; status.textContent='The regular season is complete; current seeds are shown above.'; $('#scenario-sample').textContent='The regular season is complete; there are no remaining games to explore.'; $('#seed-scenario-status').textContent='The regular season is complete.'; $('#seed-status').textContent='The regular season is complete; current seeds are shown above.'; $('#projected-status').textContent='The regular season is complete; current standings are shown above.'; $('#projected-division-status').textContent='The regular season is complete; final division standings are shown above.'; return; }
     let checked = 0, missing = 0;
     const projections = new Array(remaining.length);
     let next = 0;
@@ -566,12 +617,12 @@ async function runSimulation(season, request) {
       simulationWorker.terminate(); simulationWorker=null;
       setTimeout(()=>{ if(request===seasonRequest) hideSimulationProgress(); },800);
     };
-    simulationWorker.onerror=()=>{ if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } };
+    simulationWorker.onerror=()=>{ if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-scenario-status').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } };
     simulationWorker.postMessage({teams:teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:state.games,remaining:projections,iterations:100000});
-  } catch(error) { if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } }
+  } catch(error) { if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-scenario-status').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } }
 }
 async function loadSeason(season) {
-  const request=++seasonRequest; setStandingsView('playoff','current'); setStandingsView('division','current'); document.querySelectorAll('[data-view="projected"]').forEach(button=>{button.disabled=true;button.title='Available when simulations finish';}); document.querySelectorAll('[data-projection]').forEach(element=>{element.hidden=Number(season)!==CURRENT_SEASON;}); hideSimulationProgress(); $('#projected-divisions').innerHTML=''; $('#projected-division-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected division standings are available for the current season.'; $('#projected-standings').innerHTML=''; $('#projected-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected standings are available for the current season.'; $('#seed-odds').innerHTML=''; $('#seed-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Seed odds are available for the current season.'; scenarioData=null; scenarioSelections.clear(); selectedScenarioSeeds.clear(); [1,2,3,4,5,6,7].forEach(seed=>selectedScenarioSeeds.add(seed)); $('#scenario-odds-label').textContent='chance to make the playoffs'; $('#scenario-record').innerHTML=''; $('#scenario-seeds').innerHTML=''; $('#team-picker').open=false; $('#team-picker').classList.add('is-disabled'); $('#team-picker-summary').textContent='Waiting for simulations…'; $('#team-picker-options').innerHTML=''; $('#scenario-team').disabled=true; $('#scenario-team').innerHTML='<option>Waiting for simulations…</option>'; $('#scenario-odds').textContent='—'; $('#scenario-sample').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Scenarios are available for the current season.'; $('#scenario-games').innerHTML=''; $('#scenario-reset').disabled=true; predictionCache=new Map(); scheduleCache=null; if(simulationWorker){simulationWorker.terminate();simulationWorker=null;} $('#simulation-status').textContent='';
+  const request=++seasonRequest; setStandingsView('playoff','current'); setStandingsView('division','current'); document.querySelectorAll('[data-view="projected"]').forEach(button=>{button.disabled=true;button.title='Available when simulations finish';}); document.querySelectorAll('[data-projection]').forEach(element=>{element.hidden=Number(season)!==CURRENT_SEASON;}); hideSimulationProgress(); $('#projected-divisions').innerHTML=''; $('#projected-division-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected division standings are available for the current season.'; $('#projected-standings').innerHTML=''; $('#projected-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected standings are available for the current season.'; $('#seed-odds').innerHTML=''; $('#seed-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Seed odds are available for the current season.'; scenarioData=null; seedScenarioSelections.clear(); $('#seed-scenario-conference').disabled=true; $('#seed-scenario-seed').disabled=true; $('#seed-scenario-teams').innerHTML=''; $('#seed-scenario-games').innerHTML=''; $('#seed-scenario-controls').hidden=true; $('#seed-scenario-reset').disabled=true; $('#seed-scenario-status').textContent='Waiting for simulations…'; scenarioSelections.clear(); selectedScenarioSeeds.clear(); [1,2,3,4,5,6,7].forEach(seed=>selectedScenarioSeeds.add(seed)); $('#scenario-odds-label').textContent='chance to make the playoffs'; $('#scenario-record').innerHTML=''; $('#scenario-seeds').innerHTML=''; $('#team-picker').open=false; $('#team-picker').classList.add('is-disabled'); $('#team-picker-summary').textContent='Waiting for simulations…'; $('#team-picker-options').innerHTML=''; $('#scenario-team').disabled=true; $('#scenario-team').innerHTML='<option>Waiting for simulations…</option>'; $('#scenario-odds').textContent='—'; $('#scenario-sample').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Scenarios are available for the current season.'; $('#scenario-games').innerHTML=''; $('#scenario-games-controls').hidden=true; $('#scenario-reset').disabled=true; predictionCache=new Map(); scheduleCache=null; if(simulationWorker){simulationWorker.terminate();simulationWorker=null;} $('#simulation-status').textContent='';
   state.teams.clear(); state.games=[]; state.unresolved.clear(); $('#status').textContent=`Loading ${season} completed regular-season games…`;
   $('#division-standings').innerHTML='<p class="playoff-intro">Loading division standings…</p>';
   $('#weekly-schedule').innerHTML=''; $('#schedule-status').textContent='Loading weekly schedule…'; $('#schedule-week').disabled=true; $('#schedule-week').innerHTML='<option>Loading…</option>';
