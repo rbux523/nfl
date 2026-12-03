@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <div id="simulation-banner" class="simulation-banner" hidden>
@@ -123,9 +123,15 @@
       <p>Primary ordering is winning percentage. Tied teams are then resolved with the NFL’s regular-season division or conference procedure: head-to-head, division or conference record, common games, strength of victory, strength of schedule, point-ranking and net-point criteria, then net touchdowns. Playoff seeds use division champions first, followed by wild cards, with division and wild-card tiebreakers applied as appropriate. <a href="https://www.nfl.com/standings/tie-breaking-procedures">Official NFL procedures</a>.</p>
       <p class="fine-print">Scores are fetched in your browser from ESPN’s public, undocumented scoreboard feed. This is a good zero-backend prototype, but it is not an official or contractual API; for a production product, use a licensed data provider or your own server-side cache. Rankings are calculated from completed regular-season games only and may differ from an official NFL playoff seed when league-specific administrative rulings apply.</p>
     </section>
+
+    <section class="conference-section" id="schedule-strength" aria-labelledby="schedule-strength-title">
+      <div class="section-heading"><p class="eyebrow">Opponent records</p><h2 id="schedule-strength-title">Strength of schedule</h2></div>
+      <p class="playoff-intro">Ranked hardest first using opponents’ current combined records. Each matchup counts separately, including repeat opponents; ties count as half a win. Remaining schedules include games in progress.</p>
+      <div id="schedule-strength-tables" class="division-grid" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

@@ -141,3 +141,6 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .week-card[hidden] { display:none; }
 .week-picker { display:flex; align-items:center; gap:.7rem; margin-top:1rem; font-size:.72rem; text-transform:uppercase; }
 .week-picker select { min-height:44px; }
+.strength-card th:nth-child(2), .strength-card td:nth-child(2) { text-align:left; }
+.strength-card table { font-size:.7rem; }
+@media (max-width:720px) { .strength-card table { min-width:440px; } }
