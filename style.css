@@ -239,3 +239,5 @@ section[id] { scroll-margin-top:0; }
 
 #seed-scenario-games .scenario-pick { display:flex; align-items:center; justify-content:center; min-height:48px; }
 @media (max-width:380px) { .scenario-week .scenario-pick-team small { font-size:.53rem; } }
+#scenario-games .scenario-week .scenario-pick { display:flex; align-items:center; justify-content:space-between; gap:.4rem; min-height:48px; padding:.4rem .7rem; }
+#scenario-games .scenario-delta { color:var(--ink); font-size:.75rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
