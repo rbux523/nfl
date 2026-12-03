@@ -411,7 +411,7 @@ function projectedDivisionCard(division, teams, data) {
   }).join('')}</ol></article>`;
 }
 function setSimulationProgress(completed, total = 100000) {
-  const percent=Math.round(Math.min(100,Math.max(0,completed/total*100))*10)/10;
+  const percent=Math.floor(Math.min(100,Math.max(0,completed/total*100)));
   $('#simulation-banner').hidden=false;
   $('#simulation-percent').textContent=`${percent}%`;
   $('#simulation-progress').setAttribute('aria-valuenow',String(percent));
@@ -454,7 +454,7 @@ async function runSimulation(season, request) {
     await Promise.all(Array.from({length:8},fetchNext));
     if(request!==seasonRequest)return;
     const teams=[...state.teams.values()];
-    simulationWorker=new Worker('playoff-worker.js?v=8');
+    simulationWorker=new Worker('playoff-worker.js?v=9');
     $('#simulation-banner-title').textContent='Playoff simulation running';
     setSimulationProgress(0);
     simulationWorker.onmessage=({data})=>{

@@ -55,6 +55,6 @@ self.onmessage = ({data}) => {
       for(let slot=0;slot<3;slot++){const chosen=best(wild,'wild');counts[chosen]++; seedCounts[chosen][slot+4]++; qualified[run * teams.length + chosen]=1;wild.splice(wild.indexOf(chosen),1);}
     }
   }
-  for(let n=0;n<iterations;n++){simulate(n);if((n+1)%500===0)self.postMessage({progress:n+1,total:iterations});}
+  for(let n=0;n<iterations;n++){simulate(n);if((n+1)%1000===0)self.postMessage({progress:n+1,total:iterations});}
   self.postMessage({counts,seedCounts,winTotals,iterations,outcomes,qualified}, [outcomes.buffer,qualified.buffer]);
 };
