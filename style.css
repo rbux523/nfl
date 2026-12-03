@@ -151,8 +151,16 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .jump-nav.nav-hidden:not(:focus-within) { transform:translateY(-110%); }
 main { padding-top:1rem; }
 main > .status { margin:0; }
-#playoffs { padding-top:2rem; }
-section[id] { scroll-margin-top:4.5rem; }
+#playoffs { padding-top:3.5rem; }
+section[id] { scroll-margin-top:0; }
+.method { padding-top:3.5rem; }
 @media (max-width:720px) { .jump-nav { padding:.2rem 1rem; } main { padding-top:1rem; } }
 @media (prefers-reduced-motion:reduce) { .jump-nav { transition:none; } }
 [data-projection][hidden] { display:none !important; }
+.method { max-width:none; }
+.tiebreaker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; margin-top:1.5rem; }
+.tiebreaker-grid h3 { margin:0 0 .5rem; font-size:.8rem; text-transform:uppercase; }
+.tiebreaker-grid p, .tiebreaker-grid ol { font-size:.7rem; line-height:1.7; }
+.tiebreaker-grid ol { padding-left:1.25rem; }
+.tiebreaker-grid li { padding-left:.2rem; margin-bottom:.25rem; }
+@media (max-width:720px) { .tiebreaker-grid { grid-template-columns:1fr; gap:1rem; } }

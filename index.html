@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <div id="simulation-banner" class="simulation-banner" hidden>
@@ -40,7 +40,8 @@
       <a href="#scenarios" data-projection>Scenarios</a>
       <a href="#schedule">Schedule</a>
       <a href="#divisions">Divisions</a>
-      <a href="#method">Method</a>
+      <a href="#schedule-strength">Schedule strength</a>
+      <a href="#method">Tiebreakers</a>
   </nav>
 
   <main>
@@ -105,21 +106,76 @@
       </div>
     </section>
 
-    <section class="method" id="method" aria-labelledby="method-title">
-      <p class="eyebrow">About the order</p>
-      <h2 id="method-title">Tiebreakers are calculated from the games.</h2>
-      <p>Standings use completed regular-season games and the <a href="https://www.nfl.com/standings/tie-breaking-procedures">NFL tiebreakers</a>. Ties requiring net touchdowns or a coin toss are flagged for official resolution.</p>
-      <p class="fine-print">Data: ESPN. Simulations use ESPN game predictions, 50/50 where unavailable, and random draws for score-based tiebreakers. Odds are estimates, not official clinching or elimination results.</p>
-    </section>
+
 
     <section class="conference-section" id="schedule-strength" aria-labelledby="schedule-strength-title">
       <div class="section-heading"><h2 id="schedule-strength-title">Strength of schedule</h2></div>
       <p class="playoff-intro">Hardest first, based on opponents’ records. Repeat matchups count separately; ties count as half a win. Projected strength uses simulated final records.</p>
       <div id="schedule-strength-tables" class="division-grid" aria-live="polite"></div>
     </section>
+    <section class="method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">NFL tiebreakers</h2>
+      <p>Apply these in order after winning percentage. A tie counts as half a win and half a loss. <a href="https://www.nfl.com/standings/tie-breaking-procedures">Official NFL procedures</a></p>
+      <div class="tiebreaker-grid">
+        <div>
+          <h3>Division title</h3>
+          <p>For two or more tied teams in one division:</p>
+          <ol>
+            <li>Record against each other</li>
+            <li>Division winning percentage</li>
+            <li>Winning percentage against common opponents</li>
+            <li>Conference winning percentage</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential against common opponents</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Wild card: two teams</h3>
+          <p>If both teams are in the same division, use the division procedure. Otherwise:</p>
+          <ol>
+            <li>Record against each other, if applicable</li>
+            <li>Conference winning percentage</li>
+            <li>Winning percentage against common opponents, with at least four games each</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential in conference games</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Wild card: three or more teams</h3>
+          <ol>
+            <li>Use division tiebreakers to leave one team from each division.</li>
+            <li>Apply a head-to-head sweep if one team beat every other team, or one team lost to every other team.</li>
+            <li>Conference winning percentage</li>
+            <li>Winning percentage against common opponents, with at least four games each</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential in conference games</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+      </div>
+      <p class="fine-print">Only one team advances at a time; the procedure is restarted for the remaining teams. When a multi-team tie is reduced to two, use the two-team procedure. Wild-card selection is repeated for each berth, preserving the original division order.</p>
+      <p class="fine-print">Data: ESPN. Simulations use ESPN game predictions, 50/50 where unavailable, and random draws for score-based tiebreakers. Odds are estimates, not official clinching or elimination results. Standings ties that reach net touchdowns or a coin toss are flagged for official resolution.</p>
+    </section>
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

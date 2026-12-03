@@ -406,7 +406,7 @@ function projectedDivisionCard(division, teams, data) {
   const members=teams.map((team,i)=>({team, wins:data.winTotals[i]/data.iterations, title:data.seedCounts[i].slice(0,4).reduce((sum,n)=>sum+n,0)/data.iterations})).filter(item=>item.team.division===division).sort((a,b)=>b.title-a.title || b.wins-a.wins || a.team.name.localeCompare(b.team.name));
   return `<article class="standing-card projected-card"><div class="card-title"><h3>${division}</h3><span>Avg wins · division odds</span></div><ol class="projected-list">${members.map((item,i)=>{
     const chance=item.title===0?'&lt;0.1%':item.title===1?'&gt;99.9%':`${(item.title*100).toFixed(1)}%`;
-    return `<li class="${i===0?'projected-cutoff':''}"><span class="seed-number">${i+1}</span>${logoFor(item.team)}<span class="seed-team">${item.team.name}</span><span class="projected-wins">${item.wins.toFixed(1)}<small>avg wins</small></span><strong class="playoff-chance">${chance}<small>division</small></strong></li>`;
+    return `<li><span class="seed-number">${i+1}</span>${logoFor(item.team)}<span class="seed-team">${item.team.name}</span><span class="projected-wins">${item.wins.toFixed(1)}<small>avg wins</small></span><strong class="playoff-chance">${chance}<small>division</small></strong></li>`;
   }).join('')}</ol></article>`;
 }
 function setSimulationProgress(completed, total = 100000) {
