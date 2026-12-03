@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <div id="simulation-banner" class="simulation-banner" hidden>
@@ -35,7 +35,6 @@
 
   <nav class="jump-nav" aria-label="Standings navigation">
       <a href="#playoffs">Playoffs</a>
-      <a href="#projected" data-projection>Projected</a>
       <a href="#seeds" data-projection>Seed odds</a>
       <a href="#scenarios" data-projection>Scenarios</a>
       <a href="#schedule">Schedule</a>
@@ -52,15 +51,16 @@
 
     <section class="conference-section" id="playoffs" aria-labelledby="playoffs-title">
       <div class="section-heading"><h2 id="playoffs-title">Playoff picture</h2></div>
-      <div id="playoff-picture" class="division-grid" aria-live="polite"></div>
+      <div class="view-toggle" data-projection role="group" aria-label="Playoff picture view">
+        <button type="button" data-view-group="playoff" data-view="current" aria-pressed="true">Current</button><button type="button" data-view-group="playoff" data-view="projected" aria-pressed="false" disabled title="Available when simulations finish">Projected</button>
+      </div>
+      <div id="playoff-picture" class="division-grid" data-view-panel aria-live="polite"></div>
+      <div id="playoff-projected-panel" data-view-panel hidden>
+        <p class="playoff-intro">Division winners are followed by wild-card contenders, ranked by playoff odds. Individual projections may not occur together.</p>
+        <p id="projected-status" class="simulation-status" role="status"></p>
+        <div id="projected-standings" class="division-grid"></div>
+      </div>
       <div id="simulation-status" class="simulation-status" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="conference-section" id="projected" data-projection aria-labelledby="projected-title">
-      <div class="section-heading"><h2 id="projected-title">Projected final standings</h2></div>
-      <p class="playoff-intro">Division winners are followed by wild-card contenders, ranked by playoff odds. These individual projections may not occur together.</p>
-      <p id="projected-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
-      <div id="projected-standings" class="division-grid"></div>
     </section>
 
     <section class="conference-section" id="seeds" data-projection aria-labelledby="seeds-title">
@@ -97,12 +97,14 @@
 
     <section class="divisions-section" aria-labelledby="divisions-title" id="divisions">
       <div class="section-heading"><h2 id="divisions-title">Divisions</h2></div>
-      <div id="division-standings" class="division-grid" aria-live="polite"></div>
-      <div data-projection>
-      <div class="projected-divisions-heading"><h2>Projected final division standings</h2></div>
-      <p class="playoff-intro">Ranked by division-title odds.</p>
-      <p id="projected-division-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
-      <div id="projected-divisions" class="division-grid"></div>
+      <div class="view-toggle" data-projection role="group" aria-label="Division standings view">
+        <button type="button" data-view-group="division" data-view="current" aria-pressed="true">Current</button><button type="button" data-view-group="division" data-view="projected" aria-pressed="false" disabled title="Available when simulations finish">Projected</button>
+      </div>
+      <div id="division-standings" class="division-grid" data-view-panel aria-live="polite"></div>
+      <div id="division-projected-panel" data-view-panel hidden>
+        <p class="playoff-intro">Ranked by division-title odds.</p>
+        <p id="projected-division-status" class="simulation-status" role="status"></p>
+        <div id="projected-divisions" class="division-grid"></div>
       </div>
     </section>
 
@@ -176,6 +178,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

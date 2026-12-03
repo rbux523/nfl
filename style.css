@@ -162,3 +162,12 @@ section[id] { scroll-margin-top:0; }
 .tiebreaker-grid ol { padding-left:1.25rem; }
 .tiebreaker-grid li { padding-left:.2rem; margin-bottom:.25rem; }
 @media (max-width:720px) { .tiebreaker-grid { grid-template-columns:1fr; gap:1rem; } }
+[data-view-panel][hidden] { display:none !important; }
+.view-toggle { display:inline-flex; margin:0 0 1rem; border:1px solid var(--ink); }
+.view-toggle button { min-height:40px; padding:.45rem .85rem; border:0; background:var(--panel); color:var(--ink); font:inherit; font-size:.7rem; cursor:pointer; }
+.view-toggle button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+.view-toggle button:disabled { opacity:.45; cursor:default; }
+.view-toggle button:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+.position-change { flex:0 0 1.6rem; color:var(--muted); font-size:.65rem; font-variant-numeric:tabular-nums; text-align:center; }
+.position-change.up { color:#176b39; }
+.position-change.down { color:#b31515; }
