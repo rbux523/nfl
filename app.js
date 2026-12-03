@@ -411,10 +411,10 @@ function projectedDivisionCard(division, teams, data) {
   }).join('')}</ol></article>`;
 }
 function setSimulationProgress(completed, total = 100000) {
-  const percent=Math.min(100,Math.max(0,completed/total*100));
+  const percent=Math.round(Math.min(100,Math.max(0,completed/total*100))*10)/10;
   $('#simulation-banner').hidden=false;
-  $('#simulation-percent').textContent=`${percent.toFixed(0)}%`;
-  $('#simulation-progress').setAttribute('aria-valuenow',String(Math.round(percent)));
+  $('#simulation-percent').textContent=`${percent}%`;
+  $('#simulation-progress').setAttribute('aria-valuenow',String(percent));
   $('#simulation-progress-fill').style.width=`${percent}%`;
 }
 function hideSimulationProgress() { $('#simulation-banner').hidden=true; }
@@ -454,12 +454,14 @@ async function runSimulation(season, request) {
     await Promise.all(Array.from({length:8},fetchNext));
     if(request!==seasonRequest)return;
     const teams=[...state.teams.values()];
-    simulationWorker=new Worker('playoff-worker.js?v=7');
+    simulationWorker=new Worker('playoff-worker.js?v=8');
+    $('#simulation-banner-title').textContent='Playoff simulation running';
     setSimulationProgress(0);
     simulationWorker.onmessage=({data})=>{
       if(request!==seasonRequest)return;
-      if(data.progress) { setSimulationProgress(data.progress); status.textContent=`Running playoff simulations… ${data.progress.toLocaleString()} of 100,000`; return; }
-      hideSimulationProgress();
+      if(data.progress) { setSimulationProgress(data.progress,data.total); status.textContent=`Running playoff simulations… ${data.progress.toLocaleString()} of ${data.total.toLocaleString()}`; return; }
+      setSimulationProgress(data.iterations,data.iterations);
+      $('#simulation-banner-title').textContent='Playoff simulation complete';
       setupScenarios(data,teams,projections,remaining);
       renderScheduleStrength(events,season,new Map(teams.map((team,i)=>[team.id,data.winTotals[i]/data.iterations])));
       const divisionChances=new Map(teams.map((team,i)=>[team.id, data.seedCounts[i].slice(0,4).reduce((sum,n)=>sum+n,0)/data.iterations*100]));
@@ -478,6 +480,7 @@ async function runSimulation(season, request) {
       if (state.unresolved.size) $('#playoff-picture').insertAdjacentHTML('afterbegin', '<p class="error playoff-warning">Some ties reached net touchdowns or a coin toss. Alphabetical order is shown for those ties; consult official NFL standings.</p>');
       status.textContent=`Based on 100,000 simulations of ${remaining.length} remaining games.${missing ? ` ${missing} games without ESPN predictions use 50/50 odds.` : ''} Score-based tiebreakers are approximated by a random draw. These estimates do not indicate a clinch or elimination.`;
       simulationWorker.terminate(); simulationWorker=null;
+      setTimeout(()=>{ if(request===seasonRequest) hideSimulationProgress(); },800);
     };
     simulationWorker.onerror=()=>{ if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } };
     simulationWorker.postMessage({teams:teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:state.games,remaining:projections,iterations:100000});

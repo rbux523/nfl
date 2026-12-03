@@ -131,11 +131,11 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .scenario-record span { display:flex; flex-direction:column; gap:.25rem; }
 .scenario-record strong { color:var(--ink); font-size:1.05rem; font-variant-numeric:tabular-nums; }
 .seed-list li.long-shot-start { border-top:2px solid var(--ink); }
-.simulation-banner { position:sticky; top:0; z-index:20; width:100%; padding:.8rem max(1rem,calc((100vw - 1180px)/2)); background:#126b38; color:#fff; box-shadow:0 2px 8px #0003; }
+.simulation-banner { position:sticky; top:0; z-index:20; width:100%; padding:.8rem 0 0; background:#126b38; color:#fff; box-shadow:0 2px 8px #0003; }
 .simulation-banner[hidden] { display:none; }
-.simulation-banner-label { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.5rem; font-size:.78rem; line-height:1.3; }
-.simulation-progress { height:14px; overflow:hidden; background:#d4eadb; border:1px solid #fff9; }
-.simulation-progress-fill { width:0; height:100%; background:#4bd779; transition:width .15s linear; }
+.simulation-banner-label { display:flex; justify-content:space-between; gap:1rem; margin:0 1rem .5rem; font-size:.78rem; line-height:1.3; }
+.simulation-progress { width:100%; height:14px; overflow:hidden; background:#d4eadb; }
+.simulation-progress-fill { width:0; height:100%; background:#4bd779; }
 
 .weekly-schedule { grid-template-columns:minmax(0,1fr); }
 .week-card[hidden] { display:none; }
