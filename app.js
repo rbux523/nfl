@@ -142,6 +142,7 @@ function playoffCard(conference, teams, season, odds = null) {
   const seeds = [...playoffOrder(champions, 'champion'), ...playoffOrder(teams.filter(t => !championIds.has(t.id)), 'wildcard')];
   const count = season >= 2020 ? 7 : 6;
   const qualifiers = seeds.slice(0, count);
+  const bye = seed => `<li><span>${seed} bye</span><strong>${logoFor(qualifiers[seed-1])}${qualifiers[seed-1]?.short || '—'}</strong></li>`;
   const matchup = (home, away) => `<li><span>${away} at ${home}</span><strong>${logoFor(qualifiers[away-1])}${qualifiers[away-1]?.short || '—'} at ${logoFor(qualifiers[home-1])}${qualifiers[home-1]?.short || '—'}</strong></li>`;
   const inHunt = odds ? seeds.slice(count).filter(t => odds.get(t.id) > 1) : [];
   const longShots = odds ? seeds.slice(count).filter(t => odds.get(t.id) <= 1) : [];
@@ -151,7 +152,7 @@ function playoffCard(conference, teams, season, odds = null) {
     const pctLabel=chance===0 ? '&lt;0.1%' : chance===100 ? '&gt;99.9%' : `${chance?.toFixed(1)}%`;
     return `<li class="${i===count-1?'playoff-cutoff':''} ${inHunt.length && i===count+inHunt.length?'long-shot-start':''}"><span class="seed-number">${seeds.indexOf(t)+1}</span>${logoFor(t)}<span class="seed-team">${t.name}<small>${i < 4 ? 'Division leader' : i < count ? 'Wild card' : i < count+inHunt.length ? 'In the hunt' : 'Effectively eliminated'}</small></span><span class="playoff-record">${r.w}-${r.l}${r.t ? `-${r.t}` : ''}</span>${odds ? `<strong class="playoff-chance" aria-label="${pctLabel.replace(/&lt;/g,'less than ').replace(/&gt;/g,'greater than ')} chance to make the playoffs">${pctLabel}<small>playoffs</small></strong>` : ''}</li>`;
   }).join('');
-  return `<article class="standing-card playoff-card"><div class="card-title"><h3>${conference} playoff picture</h3><span>${count} ${Number(season)===CURRENT_SEASON?'projected seeds':'playoff seeds'}</span></div><ol class="seed-list">${rows}</ol><div class="matchups"><h4>Wild card round</h4><p>${count === 7 ? 'No. 1 seed has a bye' : 'Nos. 1 and 2 have byes'}</p><ul>${count === 7 ? matchup(2,7) : ''}${matchup(3,6)}${matchup(4,5)}</ul></div>${!odds && seeds.length > count ? `<p class="criteria">Next in line: ${logoFor(seeds[count])}${seeds[count].name}</p>` : odds && longShots.length ? `<p class="criteria">Effectively eliminated: 1% or less, not officially eliminated.</p>` : ''}</article>`;
+  return `<article class="standing-card playoff-card"><div class="card-title"><h3>${conference} playoff picture</h3><span>${count} ${Number(season)===CURRENT_SEASON?'projected seeds':'playoff seeds'}</span></div><ol class="seed-list">${rows}</ol><div class="matchups"><h4>Wild card round</h4><ul>${bye(1)}${count === 7 ? matchup(2,7) : bye(2)}${matchup(3,6)}${matchup(4,5)}</ul></div>${!odds && seeds.length > count ? `<p class="criteria">Next in line: ${logoFor(seeds[count])}${seeds[count].name}</p>` : odds && longShots.length ? `<p class="criteria">Effectively eliminated: 1% or less, not officially eliminated.</p>` : ''}</article>`;
 }
 function scheduleStrength(team, opponentIds) {
   let w=0, l=0, t=0;
