@@ -162,7 +162,7 @@ function scheduleStrength(team, opponentIds) {
   }
   return {games:opponentIds.length, w, l, t, pct:w+l+t ? pct(w,l,t) : null};
 }
-function renderScheduleStrength(events, season) {
+function renderScheduleStrength(events, season, projection = null) {
   const remaining=new Map([...state.teams.keys()].map(id=>[id,[]]));
   for (const event of events) {
     if(event.season?.year!==Number(season) || event.season?.type!==2) continue;
@@ -173,17 +173,29 @@ function renderScheduleStrength(events, season) {
     if(remaining.has(b)) remaining.get(b).push(a);
   }
   const teams=[...state.teams.values()];
-  const card=(title, getOpponents)=>{
-    const ranked=teams.map(team=>({team,stats:scheduleStrength(team,getOpponents(team))})).sort((a,b)=>{
+  const full=team=>[...team.games.map(g=>g.opponent),...remaining.get(team.id)];
+  const projectedStrength=ids=>{
+    let w=0,l=0;
+    for(const id of ids) {
+      const opponent=state.teams.get(id), wins=projection?.get(id);
+      if(!opponent || !Number.isFinite(wins)) return {games:ids.length,pct:null};
+      const total=opponent.games.length+(remaining.get(id)?.length || 0);
+      w+=wins; l+=total-wins;
+    }
+    return {games:ids.length,w,l,pct:w+l ? w/(w+l) : null};
+  };
+  const card=(title, getStats, projected=false)=>{
+    const ranked=teams.map(team=>({team,stats:getStats(team)})).sort((a,b)=>{
       if(a.stats.pct===null || b.stats.pct===null) return (a.stats.pct===null)-(b.stats.pct===null) || a.team.name.localeCompare(b.team.name);
       return b.stats.pct-a.stats.pct || a.team.name.localeCompare(b.team.name);
     });
-    return `<article class="standing-card strength-card"><div class="card-title"><h3>${title}</h3><span>Hardest first</span></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Games</th><th>Opp. record</th><th>Opp. win %</th></tr></thead><tbody>${ranked.map(({team,stats},i)=>{
-      const opponentRecord=stats.pct===null?'—':`${stats.w}-${stats.l}${stats.t?`-${stats.t}`:''}`;
+    return `<article class="standing-card strength-card"><div class="card-title"><h3>${title}</h3><span>Hardest first</span></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Games</th><th>${projected?'Avg opp. record':'Opp. record'}</th><th>Opp. win %</th></tr></thead><tbody>${ranked.map(({team,stats},i)=>{
+      const opponentRecord=stats.pct===null?'—':projected?`${stats.w.toFixed(1)}–${stats.l.toFixed(1)}`:`${stats.w}-${stats.l}${stats.t?`-${stats.t}`:''}`;
       return `<tr><td class="rank">${stats.pct===null?'—':i+1}</td><td class="team">${logoFor(team)}${team.name}</td><td>${stats.games}</td><td>${opponentRecord}</td><td>${stats.pct===null?'—':`${(stats.pct*100).toFixed(1)}%`}</td></tr>`;
-    }).join('')}</tbody></table></div></article>`;
+    }).join('')}</tbody></table>${projected?'<p class="criteria">Average opponent records across simulations; ties count as half a win and half a loss.</p>':''}</div></article>`;
   };
-  $('#schedule-strength-tables').innerHTML=card('Schedule played',team=>team.games.map(g=>g.opponent))+card('Remaining schedule',team=>remaining.get(team.id));
+  const projectedCard=projection ? card('Projected full schedule',team=>projectedStrength(full(team)),true) : `<article class="standing-card strength-card"><div class="card-title"><h3>Projected full schedule</h3><span>Hardest first</span></div><p id="strength-projection-status" class="criteria">${Number(season)===CURRENT_SEASON ? 'Available after playoff simulations finish.' : 'Simulation projections are available for the current season.'}</p></article>`;
+  $('#schedule-strength-tables').innerHTML=card('Schedule played',team=>scheduleStrength(team,team.games.map(g=>g.opponent)))+card('Remaining schedule',team=>scheduleStrength(team,remaining.get(team.id)))+card('Full schedule · current records',team=>scheduleStrength(team,full(team)))+projectedCard;
 }
 function render() {
   const teams=[...state.teams.values()];
@@ -411,7 +423,7 @@ let simulationWorker = null;
 async function runSimulation(season, request) {
   const status = $('#simulation-status');
   if (Number(season) !== CURRENT_SEASON) { status.textContent = 'Playoff simulations are available for the current season.'; return; }
-  if (!window.Worker) { status.textContent = 'Playoff simulations are not supported by this browser.'; $('#scenario-sample').textContent='Playoff simulations are not supported by this browser.'; $('#seed-status').textContent='Seed odds are not supported by this browser.'; $('#projected-status').textContent='Projected standings are not supported by this browser.'; $('#projected-division-status').textContent='Projected division standings are not supported by this browser.'; return; }
+  if (!window.Worker) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are not supported by this browser.'; status.textContent = 'Playoff simulations are not supported by this browser.'; $('#scenario-sample').textContent='Playoff simulations are not supported by this browser.'; $('#seed-status').textContent='Seed odds are not supported by this browser.'; $('#projected-status').textContent='Projected standings are not supported by this browser.'; $('#projected-division-status').textContent='Projected division standings are not supported by this browser.'; return; }
   status.textContent = 'Loading remaining schedule and ESPN predictions…';
   try {
     const weeks = await getWeeks(season);
@@ -420,7 +432,7 @@ async function runSimulation(season, request) {
     if (events.length !== 272 || state.teams.size !== 32) throw new Error('The complete schedule or team data is unavailable');
     const remaining = events.filter(e=>!e.competitions?.[0]?.status?.type?.completed);
     if (events.length - remaining.length !== state.games.length) throw new Error('Schedule and completed results do not match');
-    if (!remaining.length) { status.textContent='The regular season is complete; current seeds are shown above.'; $('#scenario-sample').textContent='The regular season is complete; there are no remaining games to explore.'; $('#seed-status').textContent='The regular season is complete; current seeds are shown above.'; $('#projected-status').textContent='The regular season is complete; current standings are shown above.'; $('#projected-division-status').textContent='The regular season is complete; final division standings are shown above.'; return; }
+    if (!remaining.length) { if($('#strength-projection-status')) $('#strength-projection-status').textContent='The regular season is complete; the full schedule above uses final records.'; status.textContent='The regular season is complete; current seeds are shown above.'; $('#scenario-sample').textContent='The regular season is complete; there are no remaining games to explore.'; $('#seed-status').textContent='The regular season is complete; current seeds are shown above.'; $('#projected-status').textContent='The regular season is complete; current standings are shown above.'; $('#projected-division-status').textContent='The regular season is complete; final division standings are shown above.'; return; }
     let checked = 0, missing = 0;
     const projections = new Array(remaining.length);
     let next = 0;
@@ -449,6 +461,7 @@ async function runSimulation(season, request) {
       if(data.progress) { setSimulationProgress(data.progress); status.textContent=`Running playoff simulations… ${data.progress.toLocaleString()} of 100,000`; return; }
       hideSimulationProgress();
       setupScenarios(data,teams,projections,remaining);
+      renderScheduleStrength(events,season,new Map(teams.map((team,i)=>[team.id,data.winTotals[i]/data.iterations])));
       const divisionChances=new Map(teams.map((team,i)=>[team.id, data.seedCounts[i].slice(0,4).reduce((sum,n)=>sum+n,0)/data.iterations*100]));
       renderDivisionStandings(teams,divisionChances);
       $('#projected-standings').innerHTML=['AFC','NFC'].map(conf=>projectedStandingsCard(conf,teams,data)).join('');
@@ -466,9 +479,9 @@ async function runSimulation(season, request) {
       status.textContent=`Based on 100,000 simulations of ${remaining.length} remaining games.${missing ? ` ${missing} games without ESPN predictions use 50/50 odds.` : ''} Score-based tiebreakers are approximated by a random draw. These estimates do not indicate a clinch or elimination.`;
       simulationWorker.terminate(); simulationWorker=null;
     };
-    simulationWorker.onerror=()=>{ if(request===seasonRequest) { hideSimulationProgress(); status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } };
+    simulationWorker.onerror=()=>{ if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent='Playoff simulations could not be completed. Please try refreshing.'; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } };
     simulationWorker.postMessage({teams:teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:state.games,remaining:projections,iterations:100000});
-  } catch(error) { if(request===seasonRequest) { hideSimulationProgress(); status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } }
+  } catch(error) { if(request===seasonRequest) { hideSimulationProgress(); if($('#strength-projection-status')) $('#strength-projection-status').textContent='Simulation projections are unavailable.'; status.textContent=`Playoff simulations unavailable: ${error.message}. Please try again later.`; $('#scenario-sample').textContent='Playoff simulations are unavailable.'; $('#seed-status').textContent='Seed odds are unavailable.'; $('#projected-status').textContent='Projected standings are unavailable.'; $('#projected-division-status').textContent='Projected division standings are unavailable.'; } }
 }
 async function loadSeason(season) {
   const request=++seasonRequest; hideSimulationProgress(); $('#projected-divisions').innerHTML=''; $('#projected-division-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected division standings are available for the current season.'; $('#projected-standings').innerHTML=''; $('#projected-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Projected standings are available for the current season.'; $('#seed-odds').innerHTML=''; $('#seed-status').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Seed odds are available for the current season.'; scenarioData=null; scenarioSelections.clear(); $('#scenario-record').innerHTML=''; $('#team-picker').open=false; $('#team-picker').classList.add('is-disabled'); $('#team-picker-summary').textContent='Waiting for simulations…'; $('#team-picker-options').innerHTML=''; $('#scenario-team').disabled=true; $('#scenario-team').innerHTML='<option>Waiting for simulations…</option>'; $('#scenario-odds').textContent='—'; $('#scenario-sample').textContent=Number(season)===CURRENT_SEASON?'Waiting for playoff simulations…':'Scenarios are available for the current season.'; $('#scenario-games').innerHTML=''; $('#scenario-reset').disabled=true; predictionCache=new Map(); scheduleCache=null; if(simulationWorker){simulationWorker.terminate();simulationWorker=null;} $('#simulation-status').textContent='';
