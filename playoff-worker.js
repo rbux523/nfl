@@ -50,9 +50,9 @@ self.onmessage = ({data}) => {
     for(const conf of conferences){
       const champs=divisions.filter(d=>d.length && teams[d[0]].conference===teams[conf[0]].conference).map(d=>best(d,'division'));
       const rankedChamps=[...champs];
-      for(let slot=0;slot<4;slot++) { const chosen=best(rankedChamps,'wild'); counts[chosen]++; seedCounts[chosen][slot]++; qualified[run * teams.length + chosen]=1; rankedChamps.splice(rankedChamps.indexOf(chosen),1); }
+      for(let slot=0;slot<4;slot++) { const chosen=best(rankedChamps,'wild'); counts[chosen]++; seedCounts[chosen][slot]++; qualified[run * teams.length + chosen]=slot+1; rankedChamps.splice(rankedChamps.indexOf(chosen),1); }
       const wild=conf.filter(i=>!champs.includes(i));
-      for(let slot=0;slot<3;slot++){const chosen=best(wild,'wild');counts[chosen]++; seedCounts[chosen][slot+4]++; qualified[run * teams.length + chosen]=1;wild.splice(wild.indexOf(chosen),1);}
+      for(let slot=0;slot<3;slot++){const chosen=best(wild,'wild');counts[chosen]++; seedCounts[chosen][slot+4]++; qualified[run * teams.length + chosen]=slot+5;wild.splice(wild.indexOf(chosen),1);}
     }
   }
   for(let n=0;n<iterations;n++){simulate(n);if((n+1)%1000===0)self.postMessage({progress:n+1,total:iterations});}

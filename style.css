@@ -171,3 +171,26 @@ section[id] { scroll-margin-top:0; }
 .position-change { flex:0 0 1.6rem; color:var(--muted); font-size:.65rem; font-variant-numeric:tabular-nums; text-align:center; }
 .position-change.up { color:#176b39; }
 .position-change.down { color:#b31515; }
+.scenario-seeds { margin:0 0 1.5rem; }
+.scenario-seeds:empty { display:none; }
+.scenario-seeds h3 { margin:0 0 .6rem; font-size:.75rem; text-transform:uppercase; }
+.scenario-seed-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border:1px solid var(--line); }
+.scenario-seed-grid div { display:flex; flex-direction:column; align-items:center; gap:.35rem; padding:.65rem .15rem; border-right:1px solid var(--line); font-size:.65rem; font-variant-numeric:tabular-nums; }
+.scenario-seed-grid div:last-child { border-right:0; }
+.scenario-seed-grid span { color:var(--muted); font-size:.6rem; white-space:nowrap; }
+@media (max-width:380px) { .scenario-seed-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .scenario-seed-grid div:nth-child(4) { border-right:0; } .scenario-seed-grid div:nth-child(n+5) { border-top:1px solid var(--line); } }
+/* Leave breathing room between the sticky navigation and section headings. */
+#playoffs, .method { padding-top:4rem; }
+@media (max-width:720px) { .conference-section, .divisions-section, #playoffs, .method { padding-top:4rem; } }
+.playoff-controls { display:flex; flex-wrap:wrap; gap:.5rem; }
+#playoff-picture, #projected-standings { grid-template-columns:minmax(0,1fr); }
+#playoff-picture [data-conference][hidden], #projected-standings [data-conference][hidden] { display:none !important; }
+#seed-odds { grid-template-columns:minmax(0,1fr); }
+#seed-odds [data-conference][hidden] { display:none !important; }
+.strength-tabs { display:flex; max-width:100%; overflow-x:auto; margin:0 0 1rem; border:1px solid var(--ink); width:max-content; }
+.strength-tabs button { flex:none; min-height:44px; padding:.45rem .85rem; border:0; background:var(--panel); color:var(--ink); font:inherit; font-size:.7rem; white-space:nowrap; cursor:pointer; }
+.strength-tabs button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+.strength-tabs button:focus-visible { outline:3px solid var(--red); outline-offset:-3px; }
+.strength-tabs button[hidden], #schedule-strength-tables [data-strength][hidden] { display:none !important; }
+#schedule-strength-tables { grid-template-columns:minmax(0,1fr); }
+.status:empty { display:none; }
