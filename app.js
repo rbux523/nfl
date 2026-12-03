@@ -411,12 +411,15 @@ function projectedDivisionCard(division, teams, data) {
 }
 function setSimulationProgress(completed, total = 100000) {
   const percent=Math.floor(Math.min(100,Math.max(0,completed/total*100)));
-  $('#simulation-banner').hidden=false;
+  const banner=$('#simulation-banner');
+  const wasHidden=banner.hidden;
+  banner.hidden=false;
+  if(wasHidden) document.documentElement.style.setProperty('--simulation-banner-height',`${banner.offsetHeight}px`);
   $('#simulation-percent').textContent=`${percent}%`;
   $('#simulation-progress').setAttribute('aria-valuenow',String(percent));
   $('#simulation-progress-fill').style.width=`${percent}%`;
 }
-function hideSimulationProgress() { $('#simulation-banner').hidden=true; }
+function hideSimulationProgress() { $('#simulation-banner').hidden=true; document.documentElement.style.removeProperty('--simulation-banner-height'); }
 let seasonRequest = 0;
 let simulationWorker = null;
 async function runSimulation(season, request) {
@@ -504,18 +507,4 @@ async function loadSeason(season) {
     loadWeeklySchedule(season,request);
   } catch (error) { $('#division-standings').innerHTML=''; $('#playoff-picture').innerHTML='<p class="error">Couldn’t load ESPN data. Please try again.</p>'; $('#schedule-strength-tables').innerHTML='<p class="error">Schedule strength unavailable.</p>'; $('#status').textContent='Data unavailable.'; }
 }
-// Hide navigation on downward scroll and reveal it as soon as the user scrolls up.
-const jumpNav=$('.jump-nav');
-let lastScrollY=window.scrollY, pendingScroll=false;
-window.addEventListener('scroll',()=>{
-  if(pendingScroll)return;
-  pendingScroll=true;
-  window.requestAnimationFrame(()=>{
-    const current=Math.max(0,window.scrollY), delta=current-lastScrollY;
-    const header=$('.site-header'), navStart=header.offsetTop+header.offsetHeight;
-    if(current<=navStart || delta<0) jumpNav.classList.remove('nav-hidden');
-    else if(delta>0 && current>navStart+jumpNav.offsetHeight) jumpNav.classList.add('nav-hidden');
-    lastScrollY=current; pendingScroll=false;
-  });
-},{passive:true});
 const seasonSelect=$('#season'); for(let year=CURRENT_SEASON; year>=2002;year--) seasonSelect.add(new Option(year,year)); seasonSelect.value=CURRENT_SEASON; seasonSelect.addEventListener('change',event=>loadSeason(event.target.value)); loadSeason(CURRENT_SEASON);

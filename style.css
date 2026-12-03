@@ -144,18 +144,16 @@ h1,h2 { margin:0; font-family:'Archivo Black',Impact,sans-serif; letter-spacing:
 .strength-card th:nth-child(2), .strength-card td:nth-child(2) { text-align:left; }
 .strength-card table { font-size:.7rem; }
 @media (max-width:720px) { .strength-card table { min-width:440px; } }
-/* Keep the section links close to the top and reveal them on upward scroll. */
-.jump-nav { position:sticky; top:0; z-index:19; width:100%; gap:0; overflow-x:auto; padding:.2rem max(1.25rem,calc((100vw - 1180px)/2)); border-top:0; background:var(--paper); box-shadow:0 2px 5px #00000012; transition:transform .2s ease; }
+/* Keep the section links visible while scrolling. */
+.jump-nav { position:sticky; top:var(--simulation-banner-height, 0px); z-index:19; width:100%; gap:0; overflow-x:auto; padding:.2rem max(1.25rem,calc((100vw - 1180px)/2)); border-top:0; background:var(--paper); box-shadow:0 2px 5px #00000012; }
 .jump-nav a { display:flex; align-items:center; min-height:44px; padding:0 .8rem; white-space:nowrap; }
 .jump-nav a:first-child { padding-left:0; }
-.jump-nav.nav-hidden:not(:focus-within) { transform:translateY(-110%); }
 main { padding-top:1rem; }
 main > .status { margin:0; }
 #playoffs { padding-top:3.5rem; }
 section[id] { scroll-margin-top:0; }
 .method { padding-top:3.5rem; }
 @media (max-width:720px) { .jump-nav { padding:.2rem 1rem; } main { padding-top:1rem; } }
-@media (prefers-reduced-motion:reduce) { .jump-nav { transition:none; } }
 [data-projection][hidden] { display:none !important; }
 .method { max-width:none; }
 .tiebreaker-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; margin-top:1.5rem; }
