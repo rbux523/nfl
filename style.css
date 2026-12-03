@@ -194,3 +194,29 @@ section[id] { scroll-margin-top:0; }
 .strength-tabs button[hidden], #schedule-strength-tables [data-strength][hidden] { display:none !important; }
 #schedule-strength-tables { grid-template-columns:minmax(0,1fr); }
 .status:empty { display:none; }
+.scenario-week { margin-top:1.35rem; }
+.scenario-week h4 { margin:0 0 .45rem; font-size:.72rem; text-transform:uppercase; }
+.scenario-week-games { border:1px solid var(--line); }
+.scenario-week .scenario-game { padding:0; border:0; }
+.scenario-week .scenario-game + .scenario-game { border-top:1px solid var(--line); }
+.scenario-week .scenario-matchup { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
+.scenario-week .scenario-pick { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:.35rem; min-height:56px; padding:.35rem .45rem; border:0; background:#fff; text-align:left; }
+.scenario-week .scenario-pick + .scenario-pick { border-left:1px solid var(--line); }
+.scenario-week .scenario-pick[data-heat="good"] { background:color-mix(in srgb, #8bcf9d calc(var(--heat) * 75%), white); }
+.scenario-week .scenario-pick[data-heat="bad"] { background:color-mix(in srgb, #ed9993 calc(var(--heat) * 75%), white); }
+.scenario-week .scenario-pick .team-logo { width:26px; height:26px; }
+.scenario-pick-team, .scenario-pick-impact { display:flex; flex-direction:column; gap:.15rem; min-width:0; }
+.scenario-pick-team strong { font-size:.72rem; }
+.scenario-pick-team small, .scenario-pick-impact small { color:var(--muted); font-size:.57rem; }
+.scenario-pick-impact { text-align:right; font-variant-numeric:tabular-nums; }
+.scenario-week .scenario-preview { margin:0; font-size:.7rem; white-space:nowrap; }
+@media (max-width:380px) { .scenario-week .scenario-pick { grid-template-columns:23px minmax(0,1fr) auto; gap:.2rem; padding:.3rem .25rem; } .scenario-week .scenario-pick .team-logo { width:22px; height:22px; } .scenario-week .scenario-preview { font-size:.63rem; } }
+.scenario-seed-grid { gap:.3rem; border:0; }
+.scenario-seed-grid button { display:flex; flex-direction:column; align-items:center; gap:.35rem; min-height:48px; padding:.5rem .15rem; border:1px solid var(--line); background:var(--panel); color:var(--muted); font:inherit; font-size:.65rem; font-variant-numeric:tabular-nums; cursor:pointer; }
+.scenario-seed-grid button[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:#fff; }
+.scenario-seed-grid button[aria-pressed="true"] span { color:#ddd; }
+.scenario-seed-grid button:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+.scenario-seed-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.6rem; }
+.scenario-seed-heading h3 { margin:0; }
+.scenario-seed-all { min-height:36px; padding:.3rem .5rem; border:0; background:transparent; color:var(--ink); font:inherit; font-size:.65rem; text-decoration:underline; cursor:pointer; }
+.scenario-seed-all:focus-visible { outline:3px solid var(--red); outline-offset:2px; }

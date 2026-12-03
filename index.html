@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
   <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
   <div id="simulation-banner" class="simulation-banner" hidden>
@@ -92,7 +92,7 @@
 
     <section class="conference-section" id="scenarios" data-projection aria-labelledby="scenarios-title">
       <div class="section-heading"><h2 id="scenarios-title">Playoff scenarios</h2></div>
-      <p class="playoff-intro">Choose a team and pick game winners.</p>
+      <p class="playoff-intro">Choose a team and pick winners across the league.</p>
       <div class="scenario-panel">
         <span class="scenario-label" id="scenario-team-label">Team</span>
         <select id="scenario-team" hidden aria-hidden="true" tabindex="-1" disabled><option>Waiting for simulations…</option></select>
@@ -101,10 +101,10 @@
           <div id="team-picker-options" class="team-picker-options"></div>
         </details>
         <div id="scenario-record" class="scenario-record" aria-live="polite"></div>
-        <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span>chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
+        <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span id="scenario-odds-label">chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
         <div id="scenario-seeds" class="scenario-seeds" aria-live="polite"></div>
         <div id="scenario-games"></div>
-        <button type="button" id="scenario-reset" disabled>Clear selections</button>
+        <button type="button" id="scenario-reset" disabled>Clear game picks</button>
       </div>
     </section>
 
@@ -192,6 +192,6 @@
   </main>
 
   <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
-  <script src="app.js?v=40"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
