@@ -1,6 +1,7 @@
 const ESPN='https://site.api.espn.com/apis/site/v2/sports/football/nfl';
-const year=new Date().getMonth()<6?new Date().getFullYear()-1:new Date().getFullYear();
-const alignment={ARI:['NFC','West'],ATL:['NFC','South'],BAL:['AFC','North'],BUF:['AFC','East'],CAR:['NFC','South'],CHI:['NFC','North'],CIN:['AFC','North'],CLE:['AFC','North'],DAL:['NFC','East'],DEN:['AFC','West'],DET:['NFC','North'],GB:['NFC','North'],HOU:['AFC','South'],IND:['AFC','South'],JAX:['AFC','South'],KC:['AFC','West'],LV:['AFC','West'],LAC:['AFC','West'],LAR:['NFC','West'],MIA:['AFC','East'],MIN:['NFC','North'],NE:['AFC','East'],NO:['NFC','South'],NYG:['NFC','East'],NYJ:['AFC','East'],PHI:['NFC','East'],PIT:['AFC','North'],SF:['NFC','West'],SEA:['NFC','West'],TB:['NFC','South'],TEN:['AFC','South'],WSH:['NFC','East']};
+const CURRENT_SEASON=new Date().getMonth()<6?new Date().getFullYear()-1:new Date().getFullYear();
+let selectedSeason=CURRENT_SEASON, loadEpoch=0;
+const alignment={OAK:['AFC','West'],SD:['AFC','West'],STL:['NFC','West'],JAC:['AFC','South'],ARI:['NFC','West'],ATL:['NFC','South'],BAL:['AFC','North'],BUF:['AFC','East'],CAR:['NFC','South'],CHI:['NFC','North'],CIN:['AFC','North'],CLE:['AFC','North'],DAL:['NFC','East'],DEN:['AFC','West'],DET:['NFC','North'],GB:['NFC','North'],HOU:['AFC','South'],IND:['AFC','South'],JAX:['AFC','South'],KC:['AFC','West'],LV:['AFC','West'],LAC:['AFC','West'],LAR:['NFC','West'],MIA:['AFC','East'],MIN:['NFC','North'],NE:['AFC','East'],NO:['NFC','South'],NYG:['NFC','East'],NYJ:['AFC','East'],PHI:['NFC','East'],PIT:['AFC','North'],SF:['NFC','West'],SEA:['NFC','West'],TB:['NFC','South'],TEN:['AFC','South'],WSH:['NFC','East']};
 const $=selector=>document.querySelector(selector);
 const picks=new Map();
 const selectedSeeds=new Set([1,2,3,4,5,6,7]);
@@ -32,6 +33,7 @@ function renderTeams(result) {
     return `<div class="division"><h3><button type="button" class="division-link" data-division="${conf} ${division}" aria-label="View ${conf} ${division} standings">${division}</button></h3><div class="division-teams">${teams.map(({team,i})=>{const chance=matches?counts[i]/matches*100:null,base=baselineCounts[i]/app.iterations*100,change=chance===null?null:chance-base,rounded=change===null?null:Math.round(change*10)/10;
       const r=current.records.get(team.id), avgTies=matches?result.ties[i]/matches:0, avgWins=matches?wins[i]/matches-avgTies/2:0, avgLosses=matches?result.gamesPlayed[i]-avgWins-avgTies:0;
       const record=divisionView==='current'?`${r.w}-${r.l}${r.t?`-${r.t}`:''}`:matches?`${avgWins.toFixed(1)}-${avgLosses.toFixed(1)}${avgTies>=.05?`-${avgTies.toFixed(1)}`:''}`:'—';
+      if(app.historical)return `<div class="team-tile">${logo(team)}<span class="team-abbr">${team.short}</span><span class="team-record">${record}</span></div>`;
       return `<button type="button" class="team-tile" data-team-index="${i}" aria-label="View ${team.name} playoff odds" data-heat="${rounded===null||rounded===0?'neutral':rounded>0?'good':'bad'}" style="--heat:${rounded===null?0:Math.min(Math.abs(rounded)/10,1).toFixed(3)}">${logo(team)}<span class="team-abbr">${team.short}</span><strong>${chance===null?'—':pct(chance)}</strong><span class="delta ${rounded===null?'neutral':rounded>0?'up':rounded<0?'down':'neutral'}">${rounded===null?'—':`${rounded>0?'+':''}${rounded.toFixed(1)} pts`}</span><span class="team-record">${record}</span></button>`;}).join('')}</div></div>`;
   }).join('')}</div></div>`).join('');
 }
@@ -47,10 +49,10 @@ function renderDivisionDetail(result) {
     const div=divisionView==='current'?formatCurrent(current.divisionRecords.get(team.id)):formatProjected(result.divisionRecords,i);
     const conf=divisionView==='current'?formatCurrent(current.conferenceRecords.get(team.id)):formatProjected(result.conferenceRecords,i);
     const chance=result.matches?pct(result.counts[i]/result.matches*100):'—';
-    return `<tr><td>${position+1}</td><td><button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span>${team.name}</span></button></td><td>${overall}</td><td>${div}</td><td>${conf}</td><td>${chance}</td></tr>`;
+    return `<tr><td>${position+1}</td><td>${app.historical?`<span class="division-team-link">${logo(team)}<span>${team.name}</span></span>`:`<button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span>${team.name}</span></button>`}</td><td>${overall}</td><td>${div}</td><td>${conf}</td>${app.historical?'':`<td>${chance}</td>`}</tr>`;
   }).join('');
   $('#team-grid').classList.add('team-focus-mode');
-  $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th><th>Playoffs</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th>${app.historical?'':'<th>Playoffs</th>'}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function renderTeamFocus(result) {
   const team=app.teams[focusedTeam], matches=result.matches;
@@ -93,7 +95,7 @@ function updateGameImpacts(result) {
   });
 }
 function showTeamPanel(result) {
-  $('#division-controls').hidden=focusedTeam!==null;
+  $('#division-controls').hidden=app.historical || focusedTeam!==null;
   updateProjectedDivisionOrder(result);
   $('#teams-title').textContent=focusedTeam!==null?'Team outlook':focusedDivision?'Division standings':'Standings';
   if(focusedTeam!==null)renderTeamFocus(result);else if(focusedDivision)renderDivisionDetail(result);else renderTeams(result);
@@ -126,7 +128,7 @@ $('#team-grid').addEventListener('click',event=>{
   }
   showTeamPanel(app.latestResult);
   updateGameImpacts(app.latestResult);
-  requestScenario();
+  if(!app.historical)requestScenario();
 });
 document.querySelectorAll('[data-division-view]').forEach(button=>button.addEventListener('click',()=>{
   divisionView=button.dataset.divisionView;
@@ -170,19 +172,25 @@ function renderStandings(result) {
     records=current.records; unresolved=selected.length>0 && current.unresolved.size>0;
   } else { indices=result.order[confIndex]; baseline=result.baseOrder?.[confIndex]||[]; }
   const probability=i=>result.matches?result.counts[i]/result.matches*100:null;
-  const top=indices.slice(0,7), others=indices.slice(7);
+  const cutoff=selectedSeason>=2020?7:6;
+  const top=indices.slice(0,cutoff), others=indices.slice(cutoff);
   const inHunt=others.filter(i=>probability(i)===null||probability(i)>1), longShots=others.filter(i=>probability(i)!==null&&probability(i)<=1);
   const display=[...top,...inHunt,...longShots];
   const rows=display.map((i,displayPosition)=>{
     const team=app.teams[i],position=indices.indexOf(i),base=baseline.indexOf(i),movement=base<0?0:base-position, chance=probability(i);
-    const longShot=displayPosition>=7+inHunt.length;
-    const category=position<4?'Division leader':position<7?'Wild card':longShot?'Effectively eliminated':chance===null?'Outside playoff spots':'In the hunt';
-    const divider=displayPosition===3||displayPosition===6?'standings-cutoff':'';
-    const longShotStart=longShot && inHunt.length && displayPosition===7+inHunt.length?'standings-longshot-start':'';
+    const longShot=displayPosition>=cutoff+inHunt.length;
+    const category=position<4?'Division leader':position<cutoff?'Wild card':longShot?'Effectively eliminated':chance===null?'Outside playoff spots':'In the hunt';
+    const divider=displayPosition===3||displayPosition===cutoff-1?'standings-cutoff':'';
+    const longShotStart=longShot && inHunt.length && displayPosition===cutoff+inHunt.length?'standings-longshot-start':'';
     const r=records?.get(team.id), recordLabel=r?`${r.w}-${r.l}${r.t?`-${r.t}`:''}`:`${(result.wins[i]/result.matches).toFixed(1)} W`;
-    return `<div class="standings-row ${divider} ${longShotStart} ${longShot?'standings-longshot':''}" title="${category}${longShot?' · 1% or less, not officially eliminated':''}"><span class="standings-rank">${position+1}</span>${logo(team)}<span class="standings-name">${team.name}<small>${category}</small></span><span class="standings-wins">${recordLabel}</span><strong class="standings-odds">${chance===null?'—':pct(chance)}</strong><span class="standings-change delta ${movement>0?'up':movement<0?'down':'neutral'}" title="Change from no picks">${movement>0?`+${movement}`:movement<0?movement:'—'}</span></div>`;
+    return `<div class="standings-row ${divider} ${longShotStart} ${longShot?'standings-longshot':''}" title="${category}${longShot?' · 1% or less, not officially eliminated':''}"><span class="standings-rank">${position+1}</span>${logo(team)}<span class="standings-name">${team.name}<small>${category}</small></span><span class="standings-wins">${recordLabel}</span>${app.historical?'':`<strong class="standings-odds">${chance===null?'—':pct(chance)}</strong><span class="standings-change delta ${movement>0?'up':movement<0?'down':'neutral'}" title="Change from no picks">${movement>0?`+${movement}`:movement<0?movement:'—'}</span>`}</div>`;
   }).join('');
-  $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}</div>${unresolved?'<p class="standings-note">Some ties cannot be resolved without scores for selected games.</p>':''}`;
+  const seedTeam=seed=>app.teams[indices[seed-1]];
+  const teamLabel=seed=>{const team=seedTeam(seed);return team?`${logo(team)}${team.short}`:'—';};
+  const bye=seed=>`<div><span>${seed} bye</span><strong>${teamLabel(seed)}</strong></div>`;
+  const pairs=cutoff===7?[[7,2],[6,3],[5,4]]:[[6,3],[5,4]];
+  const matchups=indices.length>=cutoff?`<div class="outlook-matchups"><h4>Wild card round</h4>${bye(1)}${cutoff===6?bye(2):''}${pairs.map(([away,home])=>`<div><span>${away} at ${home}</span><strong>${teamLabel(away)} <span>at</span> ${teamLabel(home)}</strong></div>`).join('')}</div>`:'';
+  $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}${matchups}</div>${unresolved?'<p class="standings-note">Some ties cannot be resolved without scores for selected games.</p>':''}`;
 }
 document.querySelectorAll('.standings-panel [data-conference], .standings-panel [data-view]').forEach(button=>button.addEventListener('click',()=>{
   if(button.dataset.conference) outlookConference=button.dataset.conference;
@@ -203,10 +211,24 @@ function updatePicks(){
 }
 $('#game-list').addEventListener('click',event=>{const button=event.target.closest('button[data-game]');if(!button||!app.ready)return;const index=Number(button.dataset.game),result=Number(button.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();});
 $('#clear-picks').addEventListener('click',()=>{if(!app.ready)return;picks.clear();updatePicks();});
-async function load(){
-  $('#season-label').textContent=`${year} SEASON`;
+async function load(year){
+  const epoch=++loadEpoch;
+  selectedSeason=year;
+  app.worker?.terminate();app.calculator?.terminate();app.bracketObserver?.disconnect();app.worker=null;app.calculator=null;
+  Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,historical:year!==CURRENT_SEASON});
+  picks.clear();focusedTeam=null;focusedDivision=null;divisionView='current';outlookView='current';oddsView='playoff';
+  document.querySelectorAll('[data-division-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.divisionView==='current')));
+  document.querySelectorAll('.standings-panel [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='current')));
+  document.querySelectorAll('[data-odds-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.oddsView==='playoff')));
+  $('#division-controls').hidden=app.historical;document.querySelector('.standings-view-toggle').hidden=app.historical;document.querySelector('.odds-view-toggle').hidden=app.historical;
+  $('#clear-picks').hidden=app.historical;$('#clear-picks').disabled=true;
+  $('#historical-bracket').hidden=true;$('#bracket-content').innerHTML='';
+  $('#load-progress').hidden=true;setStatus(`Loading ${year} season…`);
+  $('#team-grid').innerHTML='<p class="empty">Loading teams…</p>';$('#game-list').innerHTML='<p class="empty">Loading schedule…</p>';$('#standings-list').innerHTML='<p class="empty">Loading standings…</p>';
+
   try {
     const weeks=await Promise.all(Array.from({length:year>=2021?18:17},(_,i)=>fetch(`${ESPN}/scoreboard?dates=${year}&seasontype=2&week=${i+1}&limit=1000`).then(response=>{if(!response.ok)throw Error(`ESPN returned ${response.status}`);return response.json();})));
+    if(epoch!==loadEpoch)return;
     const events=[...new Map(weeks.flatMap(w=>w.events||[]).filter(event=>event.season?.year===year&&event.season?.type===2).map(event=>[event.id,event])).values()];
     const teamMap=new Map();
     for(const event of events)for(const side of event.competitions?.[0]?.competitors||[]){const raw=side.team,place=alignment[raw.abbreviation];if(place&&!teamMap.has(String(raw.id)))teamMap.set(String(raw.id),{id:String(raw.id),name:raw.displayName,short:raw.abbreviation,logo:raw.logo||raw.logos?.[0]?.href,conference:place[0],division:`${place[0]} ${place[1]}`});}
@@ -217,24 +239,39 @@ async function load(){
     app.currentBaseline=calculateCurrentStandings(app.teams,app.completed);
     app.divisionOrder=app.currentBaseline.divisionOrder;
     remaining.sort((a,b)=>(a.event.week?.number||99)-(b.event.week?.number||99)||a.event.date.localeCompare(b.event.date));
-    if(!remaining.length)throw Error('The regular season is complete.');
+    if(app.historical || !remaining.length) {
+      if(remaining.length)throw Error('This season has unfinished games.');
+      if(!app.completed.length)throw Error('No completed games were returned.');
+      app.historical=true;$('#division-controls').hidden=true;document.querySelector('.standings-view-toggle').hidden=true;document.querySelector('.odds-view-toggle').hidden=true;$('#clear-picks').hidden=true;
+      app.latestResult={matches:0,counts:[],baselineCounts:[],divisionTitles:[],wins:[],ties:[],gamesPlayed:[],divisionRecords:[],conferenceRecords:[]};
+      app.ready=true;renderGames();showTeamPanel(app.latestResult);renderStandings(app.latestResult);setStatus(`${year} final standings`);
+      $('#historical-bracket').hidden=false;$('#bracket-content').innerHTML='<p class="standings-note">Loading playoff bracket…</p>';
+      loadPostseasonBracket(year,app.teams,()=>epoch===loadEpoch);
+      return;
+    }
     let next=0,finished=0;
     app.games=new Array(remaining.length);
-    async function loadPredictions(){while(next<remaining.length){const i=next++, {event,home,away}=remaining[i];let p=.5,tie=0;try{const response=await fetch(`${ESPN}/summary?event=${event.id}`);if(!response.ok)throw Error();const prediction=parseGamePrediction(await response.json(),event,home,away);if(!prediction)throw Error();p=prediction.home/100;tie=prediction.tie/100;}catch{app.missing++;}app.games[i]={a:String(home.team.id),b:String(away.team.id),p,tie,live:event.competitions?.[0]?.status?.type?.state==='in',week:event.week?.number,date:event.date};finished++;setStatus(`Loading game predictions · ${finished} / ${remaining.length}`);}}
+    async function loadPredictions(){while(next<remaining.length){const i=next++, {event,home,away}=remaining[i];let p=.5,tie=0;try{const response=await fetch(`${ESPN}/summary?event=${event.id}`);if(!response.ok)throw Error();const prediction=parseGamePrediction(await response.json(),event,home,away);if(epoch!==loadEpoch)return;if(!prediction)throw Error();p=prediction.home/100;tie=prediction.tie/100;}catch{if(epoch!==loadEpoch)return;app.missing++;}if(epoch!==loadEpoch)return;app.games[i]={a:String(home.team.id),b:String(away.team.id),p,tie,live:event.competitions?.[0]?.status?.type?.state==='in',week:event.week?.number,date:event.date};finished++;setStatus(`Loading game predictions · ${finished} / ${remaining.length}`);}}
     await Promise.all(Array.from({length:8},loadPredictions));
+    if(epoch!==loadEpoch)return;
     renderGames();
     app.worker=new Worker('../playoff-worker.js?v=10');
     app.worker.onerror=()=>errorState('Could not run playoff simulations. Please refresh.');
     app.worker.onmessage=({data})=>{
+      if(epoch!==loadEpoch)return;
       if(data.progress){const percent=Math.floor(data.progress/data.total*100);$('#load-progress').hidden=false;$('#load-progress').value=percent;setStatus(`Running playoff simulations · ${percent}%`);return;}
       app.iterations=data.iterations;app.worker.terminate();app.worker=null;
       app.calculator=new Worker('calc-worker.js?v=9');
       app.calculator.onerror=()=>errorState('Could not calculate the scenario. Please refresh.');
-      app.calculator.onmessage=({data:result})=>{if(result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
+      app.calculator.onmessage=({data:result})=>{if(epoch!==loadEpoch || result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
       app.calculator.postMessage({type:'init',teams:app.teams,games:app.games,completed:app.completed,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations,baselineCounts:data.counts,request:++app.request},[data.outcomes.buffer,data.qualified.buffer]);
       setStatus('Calculating team odds…');
     };
     app.worker.postMessage({teams:app.teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:app.completed,remaining:app.games,iterations:100000});
-  } catch(error) {errorState(`Unable to load: ${error.message}`);}
+  } catch(error) {if(epoch===loadEpoch)errorState(`Unable to load: ${error.message}`);}
 }
-load();
+const seasonSelect=$('#season-select');
+for(let season=CURRENT_SEASON;season>=2002;season--)seasonSelect.add(new Option(season,season));
+seasonSelect.value=String(CURRENT_SEASON);
+seasonSelect.addEventListener('change',event=>load(Number(event.target.value)));
+load(CURRENT_SEASON);
