@@ -7,7 +7,7 @@ const alignment={OAK:['AFC','West'],SD:['AFC','West'],STL:['NFC','West'],JAC:['A
 const $=selector=>document.querySelector(selector);
 const picks=new Map();
 const selectedSeeds=new Set([1,2,3,4,5,6,7]);
-let outlookConference='AFC', outlookView='current', divisionView='current', oddsView='playoff', focusedTeam=null, focusedDivision=null, showAllTeamGames=false;
+let outlookConference='AFC', outlookView='current', divisionView='current', oddsView='playoff', focusedTeam=null, focusedDivision=null, showAllTeamGames=false, showLongShots=false;
 const app={teams:[],games:[],completed:[],pastGames:[],worker:null,calculator:null,request:0,ready:false,missing:0};
 const pct=n=>n===0?'&lt;0.1%':n===100?'&gt;99.9%':`${n.toFixed(1)}%`;
 const logo=team=>team.logo?`<img class="team-logo" src="${team.logo}" alt="" loading="lazy">`:'';
@@ -204,7 +204,8 @@ function renderStandings(result) {
     const divider=displayPosition===3||displayPosition===cutoff-1?'standings-cutoff':'';
     const longShotStart=longShot && inHunt.length && displayPosition===cutoff+inHunt.length?'standings-longshot-start':'';
     const r=records?.get(team.id), recordLabel=r?`${r.w}-${r.l}${r.t?`-${r.t}`:''}`:`${(result.wins[i]/result.matches).toFixed(1)} W`;
-    return `<div class="standings-row ${divider} ${longShotStart} ${longShot?'standings-longshot':''}" title="${category}${longShot?' · 1% or less, not officially eliminated':''}"><span class="standings-rank">${position+1}</span>${logo(team)}<span class="standings-name">${team.name}<small>${category}</small></span><span class="standings-wins">${recordLabel}</span>${app.historical?'':`<strong class="standings-odds">${chance===null?'—':pct(chance)}</strong><span class="standings-change delta ${movement>0?'up':movement<0?'down':'neutral'}" title="Change from no picks">${movement>0?`+${movement}`:movement<0?movement:'—'}</span>`}</div>`;
+    const toggle=longShot && displayPosition===cutoff+inHunt.length?`<button type="button" class="longshot-toggle" data-toggle-longshots aria-expanded="${showLongShots}">${showLongShots?'Hide':'Show'} effectively eliminated teams (${longShots.length})</button>`:'';
+    return `${toggle}<div ${longShot && !showLongShots?'hidden':''} class="standings-row ${divider} ${longShotStart} ${longShot?'standings-longshot':''}" title="${category}${longShot?' · 1% or less, not officially eliminated':''}"><span class="standings-rank">${position+1}</span>${logo(team)}<span class="standings-name">${team.name}<small>${category}</small></span><span class="standings-wins">${recordLabel}</span>${app.historical?'':`<strong class="standings-odds">${chance===null?'—':pct(chance)}</strong><span class="standings-change delta ${movement>0?'up':movement<0?'down':'neutral'}" title="Change from no picks">${movement>0?`+${movement}`:movement<0?movement:'—'}</span>`}</div>`;
   }).join('');
   const seedTeam=seed=>app.teams[indices[seed-1]];
   const teamLabel=seed=>{const team=seedTeam(seed);return team?`${logo(team)}${team.short}`:'—';};
@@ -213,6 +214,12 @@ function renderStandings(result) {
   const matchups=indices.length>=cutoff?`<div class="outlook-matchups"><h4>Wild card round</h4>${bye(1)}${cutoff===6?bye(2):''}${pairs.map(([away,home])=>`<div><span>${away} at ${home}</span><strong>${teamLabel(away)} <span>at</span> ${teamLabel(home)}</strong></div>`).join('')}</div>`:'';
   $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}${matchups}</div>${unresolved?'<p class="standings-note">Some ties cannot be resolved without scores for selected games.</p>':''}`;
 }
+$('#standings-list').addEventListener('click',event=>{
+  if(!event.target.closest('[data-toggle-longshots]') || !app.latestResult)return;
+  showLongShots=!showLongShots;
+  renderStandings(app.latestResult);
+  $('#standings-list').querySelector('[data-toggle-longshots]')?.focus();
+});
 function setConference(conference) {
   outlookConference=conference;
   document.documentElement.dataset.mobileConference=conference;
@@ -288,7 +295,7 @@ async function load(year){
   document.querySelectorAll('[data-season-link]').forEach(link=>{const url=new URL(link.dataset.seasonLink,location.href);url.searchParams.set('season',year);link.href=url;});
   app.worker?.terminate();app.calculator?.terminate();app.bracketObserver?.disconnect();app.worker=null;app.calculator=null;
   Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,historical:year!==CURRENT_SEASON});
-  picks.clear();$('#picks-count').hidden=true;$('#picks-count').textContent='0';app.drawerPositioned=false;focusedTeam=null;focusedDivision=null;showAllTeamGames=false;divisionView='current';outlookView='current';oddsView='playoff';
+  picks.clear();$('#picks-count').hidden=true;$('#picks-count').textContent='0';app.drawerPositioned=false;focusedTeam=null;focusedDivision=null;showAllTeamGames=false;showLongShots=false;divisionView='current';outlookView='current';oddsView='playoff';
   document.querySelectorAll('[data-division-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.divisionView==='current')));
   document.querySelectorAll('.standings-panel [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='current')));
   document.querySelectorAll('[data-odds-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.oddsView==='playoff')));

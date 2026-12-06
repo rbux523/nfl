@@ -121,3 +121,45 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
   .game-upcoming .game-pick.has-impact[data-heat="bad"]:hover { background:color-mix(in srgb, color-mix(in srgb, #ed9993 calc(var(--heat) * 75%), white) 92%, #151515); }
   .game-upcoming .game-pick.has-impact[data-heat="neutral"]:hover { background:#eeece5; }
 }
+
+.standings-conference h3 { font-size:.8rem; }
+.standings-row { min-height:38px; gap:.4rem; font-size:.75rem; }
+.standings-row .team-logo { width:28px; height:28px; }
+.standings-name small { font-size:.59rem; }
+.standings-wins { font-size:.68rem; }
+.standings-odds { font-size:.72rem; }
+.standings-change { font-size:.67rem; }
+.seed-team { min-width:3rem; font-size:.68rem; }
+.seed-team .team-logo { width:32px; height:32px; }
+.seed-team .delta { font-size:.62rem; }
+.outlook-matchups h4 { font-size:.72rem; }
+.outlook-matchups div { font-size:.7rem; }
+.outlook-matchups strong span { font-size:.65rem; }
+.outlook-matchups .team-logo { width:23px; height:23px; }
+
+.standings-row[hidden] { display:none; }.longshot-toggle { display:block; width:100%; padding:.55rem .65rem; border:0; border-top:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; font-size:.62rem; text-align:left; text-decoration:underline; text-underline-offset:.15rem; cursor:pointer; }.longshot-toggle:focus-visible { outline:3px solid var(--red); outline-offset:-3px; }
+
+.standings-conference h3 { font-size:.9rem; }
+.standings-row { min-height:44px; gap:.4rem; font-size:.85rem; }
+.standings-row .team-logo { width:34px; height:34px; }
+.standings-name { white-space:normal; overflow-wrap:anywhere; line-height:1.25; }
+.standings-name small { font-size:.66rem; }
+.standings-wins { font-size:.75rem; }
+.standings-odds { font-size:.8rem; }
+.standings-change { font-size:.74rem; }
+.seed-team { min-width:3.4rem; font-size:.76rem; }
+.seed-team .team-logo { width:38px; height:38px; }
+.seed-team .delta { font-size:.69rem; }
+.outlook-matchups h4 { font-size:.8rem; }
+.outlook-matchups div { font-size:.78rem; }
+.outlook-matchups strong span { font-size:.72rem; }
+.outlook-matchups .team-logo { width:27px; height:27px; }
+.longshot-toggle { font-size:.7rem; }
+.standings-row .team-logo,.standings-rank,.standings-wins,.standings-odds,.standings-change { flex-shrink:0; }
+.standings-row { min-height:40px; font-size:.78rem; }
+.standings-row .team-logo { width:30px; height:30px; }
+.standings-name { white-space:nowrap; overflow-wrap:normal; }
+.standings-name small { font-size:.61rem; }
+.standings-wins { font-size:.7rem; }
+.standings-odds { font-size:.74rem; }
+.standings-change { font-size:.68rem; }
