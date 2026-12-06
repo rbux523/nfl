@@ -116,3 +116,8 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 
 .topbar { gap:1.2rem; }.topbar .brand { font-size:1.25rem; }.topbar .header-links { gap:1rem; margin-left:auto; }.topbar .header-links a { font-size:.65rem; }.topbar .header-links a[aria-current="page"] { text-decoration:underline; text-underline-offset:.25rem; }.topbar .header-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:1099px) { .topbar { gap:.65rem; }.topbar .brand { font-size:1rem; }.topbar .header-links { flex-wrap:wrap; gap:.5rem .8rem; margin-left:0; }.topbar .header-links a { font-size:.6rem; } }
+@media (hover:hover) {
+  .game-upcoming .game-pick.has-impact[data-heat="good"]:hover { background:color-mix(in srgb, color-mix(in srgb, #8bcf9d calc(var(--heat) * 75%), white) 92%, #151515); }
+  .game-upcoming .game-pick.has-impact[data-heat="bad"]:hover { background:color-mix(in srgb, color-mix(in srgb, #ed9993 calc(var(--heat) * 75%), white) 92%, #151515); }
+  .game-upcoming .game-pick.has-impact[data-heat="neutral"]:hover { background:#eeece5; }
+}

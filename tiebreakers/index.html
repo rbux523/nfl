@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFL tiebreakers · NFL Playoff Picture</title><link rel="icon" href="../nfl-logo.png"><link rel="stylesheet" href="../explore/explore.css?v=5"></head><body>
+<header><a class="brand" data-season-link="../fullview/" href="../fullview/">NFL <span>PLAYOFF PICTURE</span></a><label class="visually-hidden" for="season">Season</label><select class="header-season" id="season"></select><nav class="header-links" aria-label="Pages"><a data-season-link="../fullview/" href="../fullview/">Playoff picture</a><a data-season-link="../strength/" href="../strength/">Strength of schedule</a><a data-season-link="../schedule/" href="../schedule/">Full schedule</a><a aria-current="page" href="./">Tiebreakers</a></nav></header>
+<main class="rules-page"><h1>NFL tiebreakers</h1><p class="rules-intro">Apply these procedures in order after winning percentage. A tied game counts as half a win and half a loss. <a href="https://www.nfl.com/standings/tie-breaking-procedures">Official NFL procedures</a></p>
+      <div class="tiebreaker-grid">
+        <div>
+          <h3>Division title</h3>
+          <p>For two or more tied teams in one division:</p>
+          <ol>
+            <li>Record against each other</li>
+            <li>Division winning percentage</li>
+            <li>Winning percentage against common opponents</li>
+            <li>Conference winning percentage</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential against common opponents</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Wild card: two teams</h3>
+          <p>If both teams are in the same division, use the division procedure. Otherwise:</p>
+          <ol>
+            <li>Record against each other, if applicable</li>
+            <li>Conference winning percentage</li>
+            <li>Winning percentage against common opponents, with at least four games each</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential in conference games</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Wild card: three or more teams</h3>
+          <ol>
+            <li>Use division tiebreakers to leave one team from each division.</li>
+            <li>Apply a head-to-head sweep if one team beat every other team, or one team lost to every other team.</li>
+            <li>Conference winning percentage</li>
+            <li>Winning percentage against common opponents, with at least four games each</li>
+            <li>Combined record of opponents defeated</li>
+            <li>Combined record of all opponents</li>
+            <li>Combined points scored and allowed rankings within the conference</li>
+            <li>Combined points scored and allowed rankings league-wide</li>
+            <li>Point differential in conference games</li>
+            <li>Point differential in all games</li>
+            <li>Touchdown differential in all games</li>
+            <li>Coin toss</li>
+          </ol>
+        </div>
+      </div>
+<section class="rules-notes"><h2>Applying the procedures</h2><ul><li>Only one team advances at a time; restart the applicable procedure for the remaining tied teams.</li><li>If a multi-team tie is reduced to two teams, restart with the two-team procedure. If four teams are reduced to three, restart the division procedure at step 1, or the wild card procedure at the head-to-head sweep.</li><li>When selecting wild cards, first reduce each division to its highest-ranked tied team. The original division ranking remains in place for subsequent wild card selections.</li><li>For common opponents, compare winning percentages, since teams may have played different numbers of games.</li><li>Conference points rankings combine a team’s rank in points scored and points allowed; the lower combined rank is better.</li></ul></section>
+</main><script src="../explore/data.js?v=1"></script><script>setupSeason(document.querySelector('#season'),()=>{});</script></body></html>
