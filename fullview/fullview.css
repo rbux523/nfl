@@ -34,7 +34,7 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 
 .focus-seed-heading { display:flex; align-items:center; justify-content:space-between; }.focus-seed-all { border:0; background:transparent; padding:.4rem 0; font:inherit; font-size:.6rem; text-decoration:underline; cursor:pointer; }.focus-seeds button { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:.55rem .1rem; border:1px solid var(--line); background:var(--panel); color:var(--muted); font:inherit; font-size:.6rem; cursor:pointer; }.focus-seeds button[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:white; }.focus-seeds button:focus-visible,.focus-seed-all:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
 
-.focus-team-name { margin:2rem 0 0; font:1.4rem/1.15 'Archivo Black',sans-serif; }.focus-identity { align-items:center; gap:1.4rem; }.focus-summary { flex:1; min-width:0; }.focus-primary { padding:0; border:0; }.focus-division { justify-content:flex-start; align-items:baseline; gap:.5rem; padding:.65rem 0 0; border:0; }.focus-division strong { font-size:.85rem; }
+.panel .focus-team-name { margin:1rem 0 0; font:1.4rem/1.15 'Archivo Black',sans-serif; }.focus-identity { align-items:center; gap:1.4rem; margin:.65rem 0 .4rem; }.focus-summary { flex:1; min-width:0; }.focus-primary { padding:0; border:0; }.focus-division { justify-content:flex-start; align-items:baseline; gap:.5rem; padding:.65rem 0 0; border:0; }.focus-division strong { font-size:.85rem; }
 
 .focus-seeds button { min-height:76px; gap:.5rem; }.focus-seeds button span { color:inherit; font-size:1rem; font-weight:500; }.focus-seeds button strong { font-size:.8rem; }.focus-seeds button[aria-pressed="true"] span,.focus-seeds button[aria-pressed="true"] strong { color:#fff; }
 
@@ -73,3 +73,7 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 .panel > .panel-head { margin-bottom:.75rem; }.panel > .panel-head h1,.panel > .panel-head h2 { font-size:1rem; line-height:1.2; letter-spacing:-.03em; }.games-panel > .panel-head { justify-content:space-between; }
 
 .outlook-toggle button,.standings-panel .outlook-toggle button,.clear-button { min-height:28px; padding:.4rem .35rem; font-size:.53rem; line-height:1; }
+
+.focus-games-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }.key-game-final-side { display:flex; align-items:center; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--line); background:#f3f1ed; color:var(--muted); font-size:.6rem; }.key-game-final-side .team-logo { width:23px; height:23px; }.key-game-final-side strong { margin-left:auto; font-variant-numeric:tabular-nums; }.key-game-final-side.winner { color:var(--ink); font-weight:500; }
+
+.team-game-outcome { display:block; width:max-content; min-width:1.2rem; margin-top:.25rem; padding:.1rem .25rem; text-align:center; font-size:.58rem; line-height:1.1; }.team-game-outcome.win { background:#d8eedb; color:#176b39; }.team-game-outcome.loss { background:#f5ddda; color:#a51c1c; }.team-game-outcome.tie { background:#e8e5df; color:#56534d; }
