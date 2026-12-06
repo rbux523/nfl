@@ -77,3 +77,29 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 .focus-games-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }.key-game-final-side { display:flex; align-items:center; gap:.3rem; min-width:0; padding:.3rem; border:1px solid var(--line); background:#f3f1ed; color:var(--muted); font-size:.6rem; }.key-game-final-side .team-logo { width:23px; height:23px; }.key-game-final-side strong { margin-left:auto; font-variant-numeric:tabular-nums; }.key-game-final-side.winner { color:var(--ink); font-weight:500; }
 
 .team-game-outcome { display:block; width:max-content; min-width:1.2rem; margin-top:.25rem; padding:.1rem .25rem; text-align:center; font-size:.58rem; line-height:1.1; }.team-game-outcome.win { background:#d8eedb; color:#176b39; }.team-game-outcome.loss { background:#f5ddda; color:#a51c1c; }.team-game-outcome.tie { background:#e8e5df; color:#56534d; }
+
+.mobile-conference,.mobile-only,.mobile-games-button { display:none; }
+@media (max-width:1099px) {
+  .topbar { height:auto; min-height:68px; padding:.7rem 1rem; gap:.6rem; flex-wrap:wrap; }
+  .brand { font-size:1rem; }.topbar-title { margin-left:auto; }.header-status { flex-basis:100%; order:3; font-size:.58rem; }.back-link { margin-left:0; font-size:.58rem; }
+  .workspace { display:flex; flex-direction:column; min-height:0; padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+  .mobile-conference { order:0; display:flex; margin:.85rem 1rem 0; border:1px solid var(--ink); }
+  .mobile-conference button { flex:1; min-height:40px; border:0; background:var(--panel); color:var(--ink); font:inherit; font-size:.7rem; cursor:pointer; }
+  .mobile-conference button + button { border-left:1px solid var(--ink); }.mobile-conference button[aria-pressed="true"] { background:var(--ink); color:white; }
+  .standings-panel { order:1; }.teams-panel { order:2; }.panel { padding:1rem; border-right:0; border-bottom:1px solid var(--line); }
+  .standings-panel .desktop-conference { display:none; }.standings-panel .outlook-toggle button { min-height:36px; font-size:.65rem; }
+  .conference-grid { display:block; max-width:none; }.conference-grid:not(.team-focus-mode) .conference-title { display:none; }
+  html[data-mobile-conference="AFC"] [data-grid-conference="NFC"],html[data-mobile-conference="NFC"] [data-grid-conference="AFC"] { display:none; }
+  .conference-divisions { display:block; }.division { margin:.65rem 0 0; }.division h3 { font-size:.65rem; }.division-teams { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; }
+  .team-tile { min-height:100px; }.division-link { min-height:30px; }.division-view-toggle button { min-height:36px; font-size:.65rem; padding:.4rem .65rem; }
+  .games-panel { display:none; }.games-panel.games-open { display:flex; position:fixed; z-index:100; inset:0; flex-direction:column; padding:1rem; padding-top:calc(1rem + env(safe-area-inset-top)); padding-bottom:calc(1rem + env(safe-area-inset-bottom)); background:var(--paper); overflow:hidden; }
+  .games-panel #game-list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }.games-panel .panel-head { flex-shrink:0; }.games-actions { display:flex; gap:.4rem; }.games-actions .clear-button { min-height:40px; padding:.5rem .7rem; font-size:.65rem; }.mobile-only { display:inline-block; }
+  .mobile-games-button { display:block; position:fixed; z-index:20; right:1rem; bottom:calc(1rem + env(safe-area-inset-bottom)); min-height:48px; padding:.65rem 1.1rem; border:1px solid var(--ink); background:var(--ink); color:white; font:inherit; font-size:.75rem; box-shadow:0 3px 12px #0003; cursor:pointer; }
+  .mobile-games-button span { display:inline-flex; align-items:center; justify-content:center; min-width:1.3rem; height:1.3rem; margin-left:.3rem; padding:0 .25rem; border-radius:1rem; background:#fff; color:var(--ink); font-size:.65rem; }.mobile-games-button span[hidden] { display:none; }
+  body.games-drawer-open { overflow:hidden; }.games-drawer-open .mobile-games-button { display:none; }
+  .focus-card { padding:1rem; }.focus-seeds { gap:.15rem; }.focus-seeds button { min-width:0; }.focus-seeds button strong { font-size:.7rem; }.key-game { grid-template-columns:3.5rem minmax(0,1fr); gap:.3rem; }.key-game-pick { gap:.2rem; }.key-game-pick small { font-size:.48rem; }
+  .division-detail { padding:.75rem; }.division-detail table { font-size:.6rem; }.division-detail th,.division-detail td { padding-left:.2rem; padding-right:.2rem; }.division-team-link span { max-width:7rem; overflow:hidden; text-overflow:ellipsis; }
+}
+
+.division-team-short { display:none; }
+@media (max-width:1099px) { .division-team-link .division-team-name { display:none; }.division-team-link .division-team-short { display:inline; }.division-detail table { table-layout:auto; }.division-detail td { white-space:nowrap; } }

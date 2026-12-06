@@ -245,7 +245,7 @@ section[id] { scroll-margin-top:0; }
 #scenario-games .scenario-pick-impact { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; }
 #scenario-games .scenario-preview, #scenario-games .scenario-delta { display:block; margin:0; line-height:1.2; }
 
-@media (max-width:1099px) { .jump-nav a.fullview-link { display:none; } }
+
 
 .live-badge { display:inline-flex; align-items:center; gap:.2rem; color:#b31818; font-size:.52rem; font-weight:700; line-height:1; white-space:nowrap; }
 .live-badge::before { content:''; width:.35rem; height:.35rem; border-radius:50%; background:#d20a0a; animation:live-pulse 1.4s ease-in-out infinite; }

@@ -28,7 +28,7 @@ function renderTeams(result) {
   const current=calculateCurrentStandings(app.teams,app.completed,selected);
   const order=divisionView==='current'?current.divisionOrder:(app.projectedDivisionOrder||app.divisionOrder);
   $('#team-grid').classList.remove('team-focus-mode');
-  $('#team-grid').innerHTML=['AFC','NFC'].map(conf=>`<div><div class="conference-title">${conf}</div><div class="conference-divisions">${['North','East','South','West'].map(division=>{
+  $('#team-grid').innerHTML=['AFC','NFC'].map(conf=>`<div data-grid-conference="${conf}"><div class="conference-title">${conf}</div><div class="conference-divisions">${['North','East','South','West'].map(division=>{
     const teams=app.teams.map((team,i)=>({team,i})).filter(x=>x.team.conference===conf && x.team.division===`${conf} ${division}`).sort((a,b)=>order.get(a.team.id)-order.get(b.team.id));
     return `<div class="division"><h3><button type="button" class="division-link" data-division="${conf} ${division}" aria-label="View ${conf} ${division} standings">${division}</button></h3><div class="division-teams">${teams.map(({team,i})=>{const chance=matches?counts[i]/matches*100:null,base=baselineCounts[i]/app.iterations*100,change=chance===null?null:chance-base,rounded=change===null?null:Math.round(change*10)/10;
       const r=current.records.get(team.id), avgTies=matches?result.ties[i]/matches:0, avgWins=matches?wins[i]/matches-avgTies/2:0, avgLosses=matches?result.gamesPlayed[i]-avgWins-avgTies:0;
@@ -49,7 +49,7 @@ function renderDivisionDetail(result) {
     const div=divisionView==='current'?formatCurrent(current.divisionRecords.get(team.id)):formatProjected(result.divisionRecords,i);
     const conf=divisionView==='current'?formatCurrent(current.conferenceRecords.get(team.id)):formatProjected(result.conferenceRecords,i);
     const chance=result.matches?pct(result.counts[i]/result.matches*100):'—';
-    return `<tr><td>${position+1}</td><td>${app.historical?`<span class="division-team-link">${logo(team)}<span>${team.name}</span></span>`:`<button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span>${team.name}</span></button>`}</td><td>${overall}</td><td>${div}</td><td>${conf}</td>${app.historical?'':`<td>${chance}</td>`}</tr>`;
+    return `<tr><td>${position+1}</td><td>${app.historical?`<span class="division-team-link">${logo(team)}<span class="division-team-name">${team.name}</span><span class="division-team-short">${team.short}</span></span>`:`<button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span class="division-team-name">${team.name}</span><span class="division-team-short">${team.short}</span></button>`}</td><td>${overall}</td><td>${div}</td><td>${conf}</td>${app.historical?'':`<td>${chance}</td>`}</tr>`;
   }).join('');
   $('#team-grid').classList.add('team-focus-mode');
   $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th>${app.historical?'':'<th>Playoffs</th>'}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
@@ -136,8 +136,7 @@ $('#team-grid').addEventListener('click',event=>{
   focusedTeam=team?Number(team.dataset.teamIndex):null;
   showAllTeamGames=false;focusedDivision=null;
   if(focusedTeam!==null) {
-    outlookConference=app.teams[focusedTeam].conference;
-    document.querySelectorAll('.standings-panel [data-conference]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.conference===outlookConference)));
+    setConference(app.teams[focusedTeam].conference);
     renderStandings(app.latestResult);
   }
   showTeamPanel(app.latestResult);
@@ -163,7 +162,7 @@ function renderGames() {
     const option=(team,result)=>{const probability=(result===1?game.p:1-game.p-game.tie)*100;return `<button type="button" class="game-pick" disabled data-game="${index}" data-result="${result}" aria-label="${team.name} wins, ${probability.toFixed(1)}% chance" aria-pressed="false">${logo(team)}<span>${team.short}</span><span class="game-probability">${probability.toFixed(1)}%</span><span class="game-impact delta neutral" hidden></span></button>`;};
     return `<div class="game game-upcoming">${game.live?'<span class="live-badge game-live">LIVE</span>':''}${option(away,-1)}${option(home,1)}</div>`;
   }).join('')}</div></section>`).join('') || '<p class="empty">No games available.</p>';
-  requestAnimationFrame(()=>{const list=$('#game-list'),first=list.querySelector('.game-upcoming');if(first && list.scrollHeight>list.clientHeight)list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-30;});
+  if(!mobileLayout.matches || document.body.classList.contains('games-drawer-open'))requestAnimationFrame(positionGameList);
 }
 function renderStandings(result) {
   if(oddsView==='seed') {
@@ -206,8 +205,23 @@ function renderStandings(result) {
   const matchups=indices.length>=cutoff?`<div class="outlook-matchups"><h4>Wild card round</h4>${bye(1)}${cutoff===6?bye(2):''}${pairs.map(([away,home])=>`<div><span>${away} at ${home}</span><strong>${teamLabel(away)} <span>at</span> ${teamLabel(home)}</strong></div>`).join('')}</div>`:'';
   $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}${matchups}</div>${unresolved?'<p class="standings-note">Some ties cannot be resolved without scores for selected games.</p>':''}`;
 }
+function setConference(conference) {
+  outlookConference=conference;
+  document.documentElement.dataset.mobileConference=conference;
+  document.querySelectorAll('[data-mobile-conference], .standings-panel [data-conference]').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.mobileConference||button.dataset.conference)===conference)));
+}
+document.querySelectorAll('[data-mobile-conference]').forEach(button=>button.addEventListener('click',()=>{
+  const conference=button.dataset.mobileConference;
+  setConference(conference);
+  if(focusedTeam!==null && app.teams[focusedTeam].conference!==conference || focusedDivision && !focusedDivision.startsWith(conference)) {
+    focusedTeam=null;focusedDivision=null;showAllTeamGames=false;
+    if(app.latestResult){showTeamPanel(app.latestResult);updateGameImpacts(app.latestResult);if(!app.historical)requestScenario();}
+  }
+  if(app.latestResult)renderStandings(app.latestResult);
+}));
+setConference(outlookConference);
 document.querySelectorAll('.standings-panel [data-conference], .standings-panel [data-view]').forEach(button=>button.addEventListener('click',()=>{
-  if(button.dataset.conference) outlookConference=button.dataset.conference;
+  if(button.dataset.conference) setConference(button.dataset.conference);
   if(button.dataset.view) outlookView=button.dataset.view;
   document.querySelectorAll('.standings-panel [data-conference], .standings-panel [data-view]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.conference?option.dataset.conference===outlookConference:option.dataset.view===outlookView)));
   if(app.latestResult)renderStandings(app.latestResult);
@@ -221,8 +235,42 @@ document.querySelectorAll('[data-odds-view]').forEach(button=>button.addEventLis
 function updatePicks(){
   $('#game-list').querySelectorAll('button[data-game]').forEach(button=>{const active=picks.get(Number(button.dataset.game))===Number(button.dataset.result);button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   $('#clear-picks').disabled=picks.size===0;
+  $('#picks-count').hidden=picks.size===0;$('#picks-count').textContent=String(picks.size);
   requestScenario();
 }
+function positionGameList() {
+  const list=$('#game-list'),first=list.querySelector('.game-upcoming');
+  if(first && list.scrollHeight>list.clientHeight)list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-30;
+}
+const mobileLayout=window.matchMedia('(max-width: 1099px)');
+function setGamesOpen(open) {
+  const panel=document.querySelector('.games-panel');
+  panel.classList.toggle('games-open',open);
+  $('#open-games').setAttribute('aria-expanded',String(open));
+  document.body.classList.toggle('games-drawer-open',open);
+  for(const selector of ['.topbar','.mobile-conference','.teams-panel','.standings-panel','#open-games']) document.querySelector(selector).inert=open;
+  if(open) {
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+    if(!app.drawerPositioned && $('#game-list').querySelector('.game-upcoming')){requestAnimationFrame(positionGameList);app.drawerPositioned=true;}
+    $('#close-games').focus();
+  } else {
+    panel.removeAttribute('role');panel.removeAttribute('aria-modal');
+    if(mobileLayout.matches)$('#open-games').focus();
+  }
+}
+$('#open-games').addEventListener('click',()=>setGamesOpen(true));
+$('#close-games').addEventListener('click',()=>setGamesOpen(false));
+document.addEventListener('keydown',event=>{
+  if(!document.body.classList.contains('games-drawer-open'))return;
+  if(event.key==='Escape'){event.preventDefault();setGamesOpen(false);return;}
+  if(event.key==='Tab') {
+    const controls=[...document.querySelector('.games-panel').querySelectorAll('button:not([disabled]):not([hidden]), a[href], select:not([disabled])')].filter(element=>element.getClientRects().length);
+    if(!controls.length)return;
+    if(event.shiftKey && document.activeElement===controls[0]){event.preventDefault();controls[controls.length-1].focus();}
+    else if(!event.shiftKey && document.activeElement===controls[controls.length-1]){event.preventDefault();controls[0].focus();}
+  }
+});
+mobileLayout.addEventListener('change',()=>{if(!mobileLayout.matches && document.body.classList.contains('games-drawer-open'))setGamesOpen(false);});
 $('#game-list').addEventListener('click',event=>{const button=event.target.closest('button[data-game]');if(!button||!app.ready)return;const index=Number(button.dataset.game),result=Number(button.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();});
 $('#clear-picks').addEventListener('click',()=>{if(!app.ready)return;picks.clear();updatePicks();});
 async function load(year){
@@ -230,7 +278,7 @@ async function load(year){
   selectedSeason=year;
   app.worker?.terminate();app.calculator?.terminate();app.bracketObserver?.disconnect();app.worker=null;app.calculator=null;
   Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,historical:year!==CURRENT_SEASON});
-  picks.clear();focusedTeam=null;focusedDivision=null;showAllTeamGames=false;divisionView='current';outlookView='current';oddsView='playoff';
+  picks.clear();$('#picks-count').hidden=true;$('#picks-count').textContent='0';app.drawerPositioned=false;focusedTeam=null;focusedDivision=null;showAllTeamGames=false;divisionView='current';outlookView='current';oddsView='playoff';
   document.querySelectorAll('[data-division-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.divisionView==='current')));
   document.querySelectorAll('.standings-panel [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='current')));
   document.querySelectorAll('[data-odds-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.oddsView==='playoff')));
