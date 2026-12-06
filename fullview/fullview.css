@@ -163,3 +163,4 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 .standings-wins { font-size:.7rem; }
 .standings-odds { font-size:.74rem; }
 .standings-change { font-size:.68rem; }
+.key-game-pick { color:var(--ink); appearance:none; -webkit-appearance:none; }
