@@ -1,5 +1,5 @@
 let data;
-let baseOrder;
+let baseOrder, baselineSeedCounts;
 function standings(teams, probabilities, divisionTitles, wins, matches) {
   return ['AFC','NFC'].map(conf=>{
     const rows=teams.map((team,i)=>({i,team,wins:wins[i]/matches,prob:probabilities[i]/matches,division:divisionTitles[i]/matches})).filter(row=>row.team.conference===conf);
@@ -68,8 +68,8 @@ function calculate(picks,request,focusTeam,selectedSeeds=[1,2,3,4,5,6,7]) {
     }));
   }
   const order=matches ? standings(teams,counts,divisionTitles,wins,matches) : [[],[]];
-  if(!picks.length && matches)baseOrder=order.map(group=>[...group]);
-  self.postMessage({request,matches,counts:[...counts],seedCounts:[...seedCounts],divisionTitles:[...divisionTitles],wins:[...wins],ties:[...ties],gamesPlayed:[...gamesPlayed],divisionRecords:[...divisionRecords],conferenceRecords:[...conferenceRecords],order,baseOrder,baselineCounts,focusTeam,selectedSeeds,impacts,keyGames});
+  if(!picks.length && matches){baseOrder=order.map(group=>[...group]);baselineSeedCounts=Array.from(seedCounts);}
+  self.postMessage({request,matches,counts:[...counts],seedCounts:[...seedCounts],baselineSeedCounts,divisionTitles:[...divisionTitles],wins:[...wins],ties:[...ties],gamesPlayed:[...gamesPlayed],divisionRecords:[...divisionRecords],conferenceRecords:[...conferenceRecords],order,baseOrder,baselineCounts,focusTeam,selectedSeeds,impacts,keyGames});
 }
 self.onmessage=({data:message})=>{
   if(message.type==='init') {

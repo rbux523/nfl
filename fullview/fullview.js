@@ -168,8 +168,13 @@ function renderStandings(result) {
   if(oddsView==='seed') {
     if(!result.matches){$('#standings-list').innerHTML='<p class="empty">No matching simulations. Clear a pick to see seed odds.</p>';return;}
     const rows=Array.from({length:7},(_,seed)=>{
-      const candidates=app.teams.map((team,i)=>({team,count:result.seedCounts[i*7+seed]})).filter(item=>item.team.conference===outlookConference && item.count/result.matches>=.01).sort((a,b)=>b.count-a.count || a.team.name.localeCompare(b.team.name));
-      return `<div class="seed-row"><strong class="seed-number">${seed+1}</strong><div class="seed-teams">${candidates.map(({team,count})=>`<div class="seed-team" title="${team.name}: ${(count/result.matches*100).toFixed(1)}%">${logo(team)}<span class="visually-hidden">${team.name}</span><strong>${(count/result.matches*100).toFixed(1)}%</strong></div>`).join('')||'<span class="seed-empty">No team at 1% or above</span>'}</div></div>`;
+      const candidates=app.teams.map((team,i)=>({team,i,count:result.seedCounts[i*7+seed]})).filter(item=>item.team.conference===outlookConference && item.count/result.matches>=.01).sort((a,b)=>b.count-a.count || a.team.name.localeCompare(b.team.name));
+      return `<div class="seed-row"><strong class="seed-number">${seed+1}</strong><div class="seed-teams">${candidates.map(({team,i,count})=>{
+        const chance=count/result.matches*100, base=result.baselineSeedCounts?.[i*7+seed]/app.iterations*100;
+        const change=Math.round((chance-base)*10)/10, rounded=Math.abs(change)<.05?0:change;
+        const delta=picks.size && Number.isFinite(rounded)?`<small class="delta ${rounded>0?'up':rounded<0?'down':'neutral'}" aria-label="${rounded>0?'increased':rounded<0?'decreased':'changed'} ${Math.abs(rounded).toFixed(1)} percentage points from no picks">${rounded>0?'+':''}${rounded.toFixed(1)} pts</small>`:'';
+        return `<div class="seed-team" title="${team.name}: ${chance.toFixed(1)}%">${logo(team)}<span class="visually-hidden">${team.name}</span><strong>${chance.toFixed(1)}%</strong>${delta}</div>`;
+      }).join('')||'<span class="seed-empty">No team at 1% or above</span>'}</div></div>`;
     }).join('');
     $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}</div>`;
     return;
@@ -323,7 +328,7 @@ async function load(year){
       if(epoch!==loadEpoch)return;
       if(data.progress){const percent=Math.floor(data.progress/data.total*100);$('#load-progress').hidden=false;$('#load-progress').value=percent;setStatus(`Running playoff simulations · ${percent}%`);return;}
       app.iterations=data.iterations;app.worker.terminate();app.worker=null;
-      app.calculator=new Worker('calc-worker.js?v=9');
+      app.calculator=new Worker('calc-worker.js?v=10');
       app.calculator.onerror=()=>errorState('Could not calculate the scenario. Please refresh.');
       app.calculator.onmessage=({data:result})=>{if(epoch!==loadEpoch || result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
       app.calculator.postMessage({type:'init',teams:app.teams,games:app.games,completed:app.completed,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations,baselineCounts:data.counts,request:++app.request},[data.outcomes.buffer,data.qualified.buffer]);

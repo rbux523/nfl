@@ -103,3 +103,5 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 
 .division-team-short { display:none; }
 @media (max-width:1099px) { .division-team-link .division-team-name { display:none; }.division-team-link .division-team-short { display:inline; }.division-detail table { table-layout:auto; }.division-detail td { white-space:nowrap; } }
+
+.seed-team .delta { font-size:.53rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
