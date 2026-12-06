@@ -244,3 +244,11 @@ section[id] { scroll-margin-top:0; }
 #scenario-games .scenario-week .scenario-pick { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; }
 #scenario-games .scenario-pick-impact { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; }
 #scenario-games .scenario-preview, #scenario-games .scenario-delta { display:block; margin:0; line-height:1.2; }
+
+@media (max-width:1099px) { .jump-nav a.fullview-link { display:none; } }
+
+.live-badge { display:inline-flex; align-items:center; gap:.2rem; color:#b31818; font-size:.52rem; font-weight:700; line-height:1; white-space:nowrap; }
+.live-badge::before { content:''; width:.35rem; height:.35rem; border-radius:50%; background:#d20a0a; animation:live-pulse 1.4s ease-in-out infinite; }
+.scenario-game { position:relative; }.scenario-live { position:absolute; z-index:1; left:50%; top:.1rem; transform:translateX(-50%); padding:.12rem .2rem; background:white; pointer-events:none; }
+@keyframes live-pulse { 50% { opacity:.2; } }
+@media (prefers-reduced-motion:reduce) { .live-badge::before { animation:none; } }

@@ -242,10 +242,7 @@ function getPrediction(event) {
     try {
       const response=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${event.id}`);
       if(!response.ok) return null;
-      const predictor=(await response.json()).predictor;
-      const hp=Number(predictor?.homeTeam?.gameProjection), ap=Number(predictor?.awayTeam?.gameProjection);
-      if (!predictor || String(predictor.homeTeam?.id)!==String(home.team.id) || String(predictor.awayTeam?.id)!==String(away.team.id) || !Number.isFinite(hp) || !Number.isFinite(ap) || hp<0 || ap<0 || hp+ap<99 || hp+ap>100.1) return null;
-      return {home:hp,away:ap};
+      return parseGamePrediction(await response.json(),event,home,away);
     } catch { return null; }
   })());
   return predictionCache.get(event.id);
@@ -287,7 +284,7 @@ async function loadWeeklySchedule(season, request) {
         const when=canceled ? 'Canceled' : completed ? 'Final' : live ? (type.shortDetail || 'In progress') : scheduleDate(e);
         const result=completed || live ? `${away.team.abbreviation} ${away.score} · ${home.team.abbreviation} ${home.score}` : canceled ? 'Canceled' : 'Loading…';
         if(!completed && !canceled && !live)upcoming.push(e);
-        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
+        return `<div class="schedule-game"><div class="game-meta">${live?'<span class="live-badge">LIVE</span> ':''}${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
       }).join('')}</div></section>`;
     }).join('');
     let next=0, done=0, missing=0;
@@ -388,7 +385,7 @@ function renderScenarioTeam() {
   $('#scenario-games').innerHTML=ordered.length ? `<p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
     const option=(t,result) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
-    return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
+    return `<div class="scenario-game" data-scenario-game="${index}">${game.live?'<span class="live-badge scenario-live">LIVE</span>':''}<div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('')}` : '<p class="playoff-intro">No remaining games.</p>';
   updateScenarioOdds();
 }
@@ -483,7 +480,7 @@ function setupSeedScenarios() {
   $('#seed-scenario-games').innerHTML=[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b),home=teams.find(t=>t.id===game.a);
     const option=(team,result)=>`<button type="button" class="scenario-pick" data-seed-game="${index}" data-result="${result}" aria-pressed="false" aria-label="${team.name} wins">${logoFor(team)}</button>`;
-    return `<div class="scenario-game"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
+    return `<div class="scenario-game">${game.live?'<span class="live-badge scenario-live">LIVE</span>':''}<div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('');
   $('#seed-scenario-controls').hidden=games.length===0;
   updateSeedScenario();
@@ -577,9 +574,9 @@ async function runSimulation(season, request) {
         if (!home || !away || !state.teams.has(String(home.team.id)) || !state.teams.has(String(away.team.id))) throw new Error('An upcoming matchup is incomplete');
         let p=.5, tie=0;
         const predictor=await getPrediction(event);
-        if(predictor) { p=predictor.home/100; tie=Math.max(0,1-(predictor.home+predictor.away)/100); }
+        if(predictor) { p=predictor.home/100; tie=predictor.tie/100; }
         else missing++;
-        projections[i]={a:String(home.team.id),b:String(away.team.id),p,tie,awayP:predictor ? predictor.away/100 : .5,predictionAvailable:!!predictor};
+        projections[i]={a:String(home.team.id),b:String(away.team.id),p,tie,awayP:predictor ? predictor.away/100 : .5,predictionAvailable:!!predictor,live:competition.status?.type?.state==='in'};
         checked++;
         if(request===seasonRequest) status.textContent=`Loading ESPN predictions… ${checked} of ${remaining.length} games`;
       }

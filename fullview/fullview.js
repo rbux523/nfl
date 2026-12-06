@@ -1,0 +1,240 @@
+const ESPN='https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+const year=new Date().getMonth()<6?new Date().getFullYear()-1:new Date().getFullYear();
+const alignment={ARI:['NFC','West'],ATL:['NFC','South'],BAL:['AFC','North'],BUF:['AFC','East'],CAR:['NFC','South'],CHI:['NFC','North'],CIN:['AFC','North'],CLE:['AFC','North'],DAL:['NFC','East'],DEN:['AFC','West'],DET:['NFC','North'],GB:['NFC','North'],HOU:['AFC','South'],IND:['AFC','South'],JAX:['AFC','South'],KC:['AFC','West'],LV:['AFC','West'],LAC:['AFC','West'],LAR:['NFC','West'],MIA:['AFC','East'],MIN:['NFC','North'],NE:['AFC','East'],NO:['NFC','South'],NYG:['NFC','East'],NYJ:['AFC','East'],PHI:['NFC','East'],PIT:['AFC','North'],SF:['NFC','West'],SEA:['NFC','West'],TB:['NFC','South'],TEN:['AFC','South'],WSH:['NFC','East']};
+const $=selector=>document.querySelector(selector);
+const picks=new Map();
+const selectedSeeds=new Set([1,2,3,4,5,6,7]);
+let outlookConference='AFC', outlookView='current', divisionView='current', oddsView='playoff', focusedTeam=null, focusedDivision=null;
+const app={teams:[],games:[],completed:[],pastGames:[],worker:null,calculator:null,request:0,ready:false,missing:0};
+const pct=n=>n===0?'&lt;0.1%':n===100?'&gt;99.9%':`${n.toFixed(1)}%`;
+const logo=team=>team.logo?`<img class="team-logo" src="${team.logo}" alt="" loading="lazy">`:'';
+function setStatus(text,error=false){$('#load-message').textContent=text;$('#load-message').classList.toggle('error',error);}
+function errorState(message){setStatus(message,true);$('#load-progress').hidden=true;$('#team-grid').innerHTML='<p class="empty error">Could not load playoff odds.</p>';$('#game-list').innerHTML='<p class="empty error">Schedule unavailable.</p>';$('#standings-list').innerHTML='<p class="empty error">Standings unavailable.</p>';}
+function updateProjectedDivisionOrder(result) {
+  const {matches,divisionTitles,wins}=result;
+  if(matches) {
+    app.projectedDivisionOrder=new Map();
+    for(const division of new Set(app.teams.map(team=>team.division))) {
+      app.teams.map((team,i)=>({team,i})).filter(item=>item.team.division===division)
+        .sort((a,b)=>divisionTitles[b.i]-divisionTitles[a.i] || wins[b.i]-wins[a.i] || a.team.name.localeCompare(b.team.name))
+        .forEach(({team},position)=>app.projectedDivisionOrder.set(team.id,position));
+    }
+  }
+}
+function renderTeams(result) {
+  const {matches,counts,baselineCounts,divisionTitles,wins}=result;
+  const selected=[...picks].map(([index,result])=>({...app.games[index],result}));
+  const current=calculateCurrentStandings(app.teams,app.completed,selected);
+  const order=divisionView==='current'?current.divisionOrder:(app.projectedDivisionOrder||app.divisionOrder);
+  $('#team-grid').classList.remove('team-focus-mode');
+  $('#team-grid').innerHTML=['AFC','NFC'].map(conf=>`<div><div class="conference-title">${conf}</div><div class="conference-divisions">${['North','East','South','West'].map(division=>{
+    const teams=app.teams.map((team,i)=>({team,i})).filter(x=>x.team.conference===conf && x.team.division===`${conf} ${division}`).sort((a,b)=>order.get(a.team.id)-order.get(b.team.id));
+    return `<div class="division"><h3><button type="button" class="division-link" data-division="${conf} ${division}" aria-label="View ${conf} ${division} standings">${division}</button></h3><div class="division-teams">${teams.map(({team,i})=>{const chance=matches?counts[i]/matches*100:null,base=baselineCounts[i]/app.iterations*100,change=chance===null?null:chance-base,rounded=change===null?null:Math.round(change*10)/10;
+      const r=current.records.get(team.id), avgTies=matches?result.ties[i]/matches:0, avgWins=matches?wins[i]/matches-avgTies/2:0, avgLosses=matches?result.gamesPlayed[i]-avgWins-avgTies:0;
+      const record=divisionView==='current'?`${r.w}-${r.l}${r.t?`-${r.t}`:''}`:matches?`${avgWins.toFixed(1)}-${avgLosses.toFixed(1)}${avgTies>=.05?`-${avgTies.toFixed(1)}`:''}`:'—';
+      return `<button type="button" class="team-tile" data-team-index="${i}" aria-label="View ${team.name} playoff odds" data-heat="${rounded===null||rounded===0?'neutral':rounded>0?'good':'bad'}" style="--heat:${rounded===null?0:Math.min(Math.abs(rounded)/10,1).toFixed(3)}">${logo(team)}<span class="team-abbr">${team.short}</span><strong>${chance===null?'—':pct(chance)}</strong><span class="delta ${rounded===null?'neutral':rounded>0?'up':rounded<0?'down':'neutral'}">${rounded===null?'—':`${rounded>0?'+':''}${rounded.toFixed(1)} pts`}</span><span class="team-record">${record}</span></button>`;}).join('')}</div></div>`;
+  }).join('')}</div></div>`).join('');
+}
+function renderDivisionDetail(result) {
+  const current=calculateCurrentStandings(app.teams,app.completed,[...picks].map(([index,result])=>({...app.games[index],result})));
+  const order=divisionView==='current'?current.divisionOrder:(app.projectedDivisionOrder||app.divisionOrder);
+  const teams=app.teams.map((team,i)=>({team,i})).filter(item=>item.team.division===focusedDivision).sort((a,b)=>order.get(a.team.id)-order.get(b.team.id));
+  const formatCurrent=r=>`${r.w}-${r.l}${r.t?`-${r.t}`:''}`;
+  const formatProjected=(values,i)=>{if(!result.matches)return '—';const w=values[i*3]/result.matches,l=values[i*3+1]/result.matches,t=values[i*3+2]/result.matches;return `${w.toFixed(1)}-${l.toFixed(1)}${t>=.05?`-${t.toFixed(1)}`:''}`;};
+  const rows=teams.map(({team,i},position)=>{
+    const r=current.records.get(team.id),t=result.matches?result.ties[i]/result.matches:0,w=result.matches?result.wins[i]/result.matches-t/2:0,l=result.matches?result.gamesPlayed[i]-w-t:0;
+    const overall=divisionView==='current'?formatCurrent(r):result.matches?`${w.toFixed(1)}-${l.toFixed(1)}${t>=.05?`-${t.toFixed(1)}`:''}`:'—';
+    const div=divisionView==='current'?formatCurrent(current.divisionRecords.get(team.id)):formatProjected(result.divisionRecords,i);
+    const conf=divisionView==='current'?formatCurrent(current.conferenceRecords.get(team.id)):formatProjected(result.conferenceRecords,i);
+    const chance=result.matches?pct(result.counts[i]/result.matches*100):'—';
+    return `<tr><td>${position+1}</td><td><button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span>${team.name}</span></button></td><td>${overall}</td><td>${div}</td><td>${conf}</td><td>${chance}</td></tr>`;
+  }).join('');
+  $('#team-grid').classList.add('team-focus-mode');
+  $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th><th>Playoffs</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function renderTeamFocus(result) {
+  const team=app.teams[focusedTeam], matches=result.matches;
+  if(!team)return;
+  const percent=count=>matches?pct(count/matches*100):'—';
+  const seeds=[...selectedSeeds].sort((a,b)=>a-b), selectedCount=seeds.reduce((sum,seed)=>sum+result.seedCounts[focusedTeam*7+seed-1],0);
+  const label=seeds.length===7?'Playoff odds':!seeds.length?'Select at least one seed':`Odds for seed${seeds.length===1?'':'s'} ${seeds.join(', ')}`;
+  const seedMatch=result.selectedSeeds?.length===selectedSeeds.size && result.selectedSeeds.every(seed=>selectedSeeds.has(seed));
+  const available=result.focusTeam===focusedTeam && seedMatch && result.keyGames;
+  const keyGames=available?result.keyGames.map((chances,index)=>({index,chances})).filter(item=>item.chances[0]&&item.chances[1]).sort((a,b)=>Math.abs(b.chances[1].chance-b.chances[0].chance)-Math.abs(a.chances[1].chance-a.chances[0].chance)||a.index-b.index).slice(0,10):[];
+  const keyRows=keyGames.map(({index,chances})=>{
+    const game=app.games[index],away=app.teams.find(t=>t.id===game.b),home=app.teams.find(t=>t.id===game.a);
+    const option=(team,side,odds)=>{
+      const change=Math.round((odds.chance-selectedCount/matches*100)*10)/10;
+      const heat=change===0?'neutral':change>0?'good':'bad', win=(side===1?game.p:1-game.p-game.tie)*100;
+      return `<button type="button" class="key-game-pick ${picks.get(index)===side?'selected':''}" data-heat="${heat}" style="--heat:${Math.min(Math.abs(change)/10,1).toFixed(3)}" data-key-game="${index}" data-result="${side}" aria-pressed="${picks.get(index)===side}" aria-label="${team.name} win probability ${win.toFixed(1)} percent; selected team odds ${odds.chance.toFixed(1)} percent, ${change>0?'+':''}${change.toFixed(1)} points">${logo(team)}<span class="key-team">${team.short}<small>${win.toFixed(1)}% win</small></span><span class="key-result"><strong>${pct(odds.chance)}</strong><small class="delta ${change>0?'up':change<0?'down':'neutral'}">${change>0?'+':''}${change.toFixed(1)} pts</small></span></button>`;
+    };
+    return `<div class="key-game"><span class="key-week">Week ${game.week||'TBD'}${game.live?'<span class="live-badge">LIVE</span>':''}</span><div class="key-game-options">${option(away,-1,chances[0])}${option(home,1,chances[1])}</div></div>`;
+  }).join('');
+  const keyMessage=!seeds.length?'Select at least one seed.':!matches?'No matching simulations.':!available?'Calculating key games…':'Not enough matching simulations to compare game outcomes.';
+  $('#team-grid').classList.add('team-focus-mode');
+  $('#team-grid').innerHTML=`<div class="focus-card"><button class="focus-back" type="button" data-all-teams>← All teams</button><h2 class="focus-team-name">${team.name}</h2><div class="focus-identity">${logo(team)}<div class="focus-summary"><div class="focus-primary"><strong>${seeds.length?percent(selectedCount):'—'}</strong><span>${label}</span></div><div class="focus-division"><span>Win division</span><strong>${percent(result.divisionTitles[focusedTeam])}</strong></div></div></div><div class="focus-seed-heading"><h3>Seed odds</h3><button type="button" class="focus-seed-all" data-focus-seed-all>${seeds.length?'Unselect all':'Select all'}</button></div><div class="focus-seeds">${Array.from({length:7},(_,seed)=>`<button type="button" data-focus-seed="${seed+1}" aria-pressed="${selectedSeeds.has(seed+1)}"><span>${seed+1}</span><strong>${percent(result.seedCounts[focusedTeam*7+seed])}</strong></button>`).join('')}</div>${!matches?'<p class="standings-note">No matching simulations. Clear a pick to see odds.</p>':''}<section class="key-games"><h3>Key games</h3>${keyRows||`<p class="standings-note">${keyMessage}</p>`}</section></div>`;
+}
+function updateGameImpacts(result) {
+  $('#game-list').querySelectorAll('button[data-game]').forEach(button=>{
+    const preview=button.querySelector('.game-impact');
+    if(!preview)return;
+    const index=Number(button.dataset.game), side=Number(button.dataset.result)===1?1:0;
+    const selectionMatches=result.selectedSeeds?.length===selectedSeeds.size && result.selectedSeeds.every(seed=>selectedSeeds.has(seed));
+    const value=focusedTeam!==null && result.focusTeam===focusedTeam && selectionMatches?result.impacts?.[index]?.[side]:null;
+    preview.hidden=focusedTeam===null;
+    const rounded=value==null?null:Math.round(value*10)/10;
+    const chance=value===null||value===undefined||!result.matches?null:[...selectedSeeds].reduce((sum,seed)=>sum+result.seedCounts[focusedTeam*7+seed-1],0)/result.matches*100+value;
+    preview.innerHTML=chance===null?'—':`<strong>${pct(Math.max(0,Math.min(100,chance)))}</strong><small class="delta ${rounded>0?'up':rounded<0?'down':'neutral'}">${rounded>0?'+':''}${rounded.toFixed(1)} pts</small>`;
+    button.dataset.heat=rounded===null||rounded===0?'neutral':rounded>0?'good':'bad';
+    button.style.setProperty('--heat',rounded===null?'0':Math.min(Math.abs(rounded)/10,1).toFixed(3));
+    button.classList.toggle('has-impact',focusedTeam!==null);
+    preview.className='game-impact';
+    preview.title=picks.get(index)===Number(button.dataset.result)?'Change if this selection is cleared':'Change if this team wins';
+  });
+}
+function showTeamPanel(result) {
+  $('#division-controls').hidden=focusedTeam!==null;
+  updateProjectedDivisionOrder(result);
+  $('#teams-title').textContent=focusedTeam!==null?'Team outlook':focusedDivision?'Division standings':'Standings';
+  if(focusedTeam!==null)renderTeamFocus(result);else if(focusedDivision)renderDivisionDetail(result);else renderTeams(result);
+}
+function requestScenario() {
+  setStatus('Updating scenario…');
+  app.calculator.postMessage({type:'calculate',picks:[...picks],focusTeam:focusedTeam,selectedSeeds:[...selectedSeeds],request:++app.request});
+}
+$('#team-grid').addEventListener('click',event=>{
+  const division=event.target.closest('[data-division]');
+  if(app.ready && division){focusedDivision=division.dataset.division;focusedTeam=null;showTeamPanel(app.latestResult);return;}
+  const keyGame=event.target.closest('[data-key-game]');
+  if(app.ready && keyGame){const index=Number(keyGame.dataset.keyGame),result=Number(keyGame.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();return;}
+  const seedButton=event.target.closest('[data-focus-seed]'), all=event.target.closest('[data-focus-seed-all]');
+  if(app.ready && (seedButton || all)) {
+    if(seedButton){const seed=Number(seedButton.dataset.focusSeed);if(selectedSeeds.has(seed))selectedSeeds.delete(seed);else selectedSeeds.add(seed);}
+    else if(selectedSeeds.size)selectedSeeds.clear();else [1,2,3,4,5,6,7].forEach(seed=>selectedSeeds.add(seed));
+    showTeamPanel(app.latestResult);updateGameImpacts(app.latestResult);requestScenario();
+    document.querySelector(seedButton?`[data-focus-seed="${seedButton.dataset.focusSeed}"]`:'[data-focus-seed-all]')?.focus();
+    return;
+  }
+  const team=event.target.closest('[data-team-index]'), back=event.target.closest('[data-all-teams]');
+  if(!app.ready || (!team && !back))return;
+  focusedTeam=team?Number(team.dataset.teamIndex):null;
+  focusedDivision=null;
+  if(focusedTeam!==null) {
+    outlookConference=app.teams[focusedTeam].conference;
+    document.querySelectorAll('.standings-panel [data-conference]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.conference===outlookConference)));
+    renderStandings(app.latestResult);
+  }
+  showTeamPanel(app.latestResult);
+  updateGameImpacts(app.latestResult);
+  requestScenario();
+});
+document.querySelectorAll('[data-division-view]').forEach(button=>button.addEventListener('click',()=>{
+  divisionView=button.dataset.divisionView;
+  document.querySelectorAll('[data-division-view]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.divisionView===divisionView)));
+  if(app.latestResult)showTeamPanel(app.latestResult);
+}));
+function renderGames() {
+  const weeks=new Map();
+  const entries=[...app.pastGames.map(game=>({game,finished:true})),...app.games.map((game,index)=>({game,index,finished:false}))];
+  entries.sort((a,b)=>(a.game.week||99)-(b.game.week||99) || Number(b.finished)-Number(a.finished) || (a.game.date||'').localeCompare(b.game.date||''));
+  entries.forEach(entry=>{const week=entry.game.week||'TBD';if(!weeks.has(week))weeks.set(week,[]);weeks.get(week).push(entry);});
+  $('#game-list').innerHTML=[...weeks.entries()].map(([week,items])=>`<section class="week"><h3>Week ${week}<span>${items.length} games · away at home</span></h3><div class="games">${items.map(({game,index,finished})=>{
+    const away=app.teams.find(t=>t.id===game.b),home=app.teams.find(t=>t.id===game.a);
+    if(finished){
+      const side=(team,score,won)=>`<div class="game-final-side ${won?'winner':''}">${logo(team)}<span>${team.short}</span><strong>${score}</strong></div>`;
+      return `<div class="game game-final" aria-label="Final: ${away.name} ${game.scores[1]}, ${home.name} ${game.scores[0]}">${side(away,game.scores[1],game.scores[1]>game.scores[0])}${side(home,game.scores[0],game.scores[0]>game.scores[1])}</div>`;
+    }
+    const option=(team,result)=>{const probability=(result===1?game.p:1-game.p-game.tie)*100;return `<button type="button" class="game-pick" disabled data-game="${index}" data-result="${result}" aria-label="${team.name} wins, ${probability.toFixed(1)}% chance" aria-pressed="false">${logo(team)}<span>${team.short}</span><span class="game-probability">${probability.toFixed(1)}%</span><span class="game-impact delta neutral" hidden></span></button>`;};
+    return `<div class="game game-upcoming">${game.live?'<span class="live-badge game-live">LIVE</span>':''}${option(away,-1)}${option(home,1)}</div>`;
+  }).join('')}</div></section>`).join('') || '<p class="empty">No games available.</p>';
+  requestAnimationFrame(()=>{const list=$('#game-list'),first=list.querySelector('.game-upcoming');if(first && list.scrollHeight>list.clientHeight)list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-30;});
+}
+function renderStandings(result) {
+  if(oddsView==='seed') {
+    if(!result.matches){$('#standings-list').innerHTML='<p class="empty">No matching simulations. Clear a pick to see seed odds.</p>';return;}
+    const rows=Array.from({length:7},(_,seed)=>{
+      const candidates=app.teams.map((team,i)=>({team,count:result.seedCounts[i*7+seed]})).filter(item=>item.team.conference===outlookConference && item.count/result.matches>=.01).sort((a,b)=>b.count-a.count || a.team.name.localeCompare(b.team.name));
+      return `<div class="seed-row"><strong class="seed-number">${seed+1}</strong><div class="seed-teams">${candidates.map(({team,count})=>`<div class="seed-team" title="${team.name}: ${(count/result.matches*100).toFixed(1)}%">${logo(team)}<span class="visually-hidden">${team.name}</span><strong>${(count/result.matches*100).toFixed(1)}%</strong></div>`).join('')||'<span class="seed-empty">No team at 1% or above</span>'}</div></div>`;
+    }).join('');
+    $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}</div>`;
+    return;
+  }
+  const confIndex=outlookConference==='AFC'?0:1;
+  if(outlookView==='projected' && !result.matches){$('#standings-list').innerHTML='<p class="empty">No matching simulations. Clear a pick to see projected standings.</p>';return;}
+  let indices, baseline, records, unresolved=false;
+  if(outlookView==='current') {
+    const selected=[...picks].map(([index, result])=>({...app.games[index],result}));
+    const current=calculateCurrentStandings(app.teams,app.completed,selected);
+    indices=current.conferences[confIndex].map(id=>app.teams.findIndex(team=>team.id===id));
+    baseline=app.currentBaseline.conferences[confIndex].map(id=>app.teams.findIndex(team=>team.id===id));
+    records=current.records; unresolved=selected.length>0 && current.unresolved.size>0;
+  } else { indices=result.order[confIndex]; baseline=result.baseOrder?.[confIndex]||[]; }
+  const probability=i=>result.matches?result.counts[i]/result.matches*100:null;
+  const top=indices.slice(0,7), others=indices.slice(7);
+  const inHunt=others.filter(i=>probability(i)===null||probability(i)>1), longShots=others.filter(i=>probability(i)!==null&&probability(i)<=1);
+  const display=[...top,...inHunt,...longShots];
+  const rows=display.map((i,displayPosition)=>{
+    const team=app.teams[i],position=indices.indexOf(i),base=baseline.indexOf(i),movement=base<0?0:base-position, chance=probability(i);
+    const longShot=displayPosition>=7+inHunt.length;
+    const category=position<4?'Division leader':position<7?'Wild card':longShot?'Effectively eliminated':chance===null?'Outside playoff spots':'In the hunt';
+    const divider=displayPosition===3||displayPosition===6?'standings-cutoff':'';
+    const longShotStart=longShot && inHunt.length && displayPosition===7+inHunt.length?'standings-longshot-start':'';
+    const r=records?.get(team.id), recordLabel=r?`${r.w}-${r.l}${r.t?`-${r.t}`:''}`:`${(result.wins[i]/result.matches).toFixed(1)} W`;
+    return `<div class="standings-row ${divider} ${longShotStart} ${longShot?'standings-longshot':''}" title="${category}${longShot?' · 1% or less, not officially eliminated':''}"><span class="standings-rank">${position+1}</span>${logo(team)}<span class="standings-name">${team.name}<small>${category}</small></span><span class="standings-wins">${recordLabel}</span><strong class="standings-odds">${chance===null?'—':pct(chance)}</strong><span class="standings-change delta ${movement>0?'up':movement<0?'down':'neutral'}" title="Change from no picks">${movement>0?`+${movement}`:movement<0?movement:'—'}</span></div>`;
+  }).join('');
+  $('#standings-list').innerHTML=`<div class="standings-conference"><h3>${outlookConference}</h3>${rows}</div>${unresolved?'<p class="standings-note">Some ties cannot be resolved without scores for selected games.</p>':''}`;
+}
+document.querySelectorAll('.standings-panel [data-conference], .standings-panel [data-view]').forEach(button=>button.addEventListener('click',()=>{
+  if(button.dataset.conference) outlookConference=button.dataset.conference;
+  if(button.dataset.view) outlookView=button.dataset.view;
+  document.querySelectorAll('.standings-panel [data-conference], .standings-panel [data-view]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.conference?option.dataset.conference===outlookConference:option.dataset.view===outlookView)));
+  if(app.latestResult)renderStandings(app.latestResult);
+}));
+document.querySelectorAll('[data-odds-view]').forEach(button=>button.addEventListener('click',()=>{
+  oddsView=button.dataset.oddsView;
+  document.querySelectorAll('[data-odds-view]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.oddsView===oddsView)));
+  document.querySelector('.standings-view-toggle').hidden=oddsView==='seed';
+  if(app.latestResult)renderStandings(app.latestResult);
+}));
+function updatePicks(){
+  $('#game-list').querySelectorAll('button[data-game]').forEach(button=>{const active=picks.get(Number(button.dataset.game))===Number(button.dataset.result);button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+  $('#clear-picks').disabled=picks.size===0;
+  requestScenario();
+}
+$('#game-list').addEventListener('click',event=>{const button=event.target.closest('button[data-game]');if(!button||!app.ready)return;const index=Number(button.dataset.game),result=Number(button.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();});
+$('#clear-picks').addEventListener('click',()=>{if(!app.ready)return;picks.clear();updatePicks();});
+async function load(){
+  $('#season-label').textContent=`${year} SEASON`;
+  try {
+    const weeks=await Promise.all(Array.from({length:year>=2021?18:17},(_,i)=>fetch(`${ESPN}/scoreboard?dates=${year}&seasontype=2&week=${i+1}&limit=1000`).then(response=>{if(!response.ok)throw Error(`ESPN returned ${response.status}`);return response.json();})));
+    const events=[...new Map(weeks.flatMap(w=>w.events||[]).filter(event=>event.season?.year===year&&event.season?.type===2).map(event=>[event.id,event])).values()];
+    const teamMap=new Map();
+    for(const event of events)for(const side of event.competitions?.[0]?.competitors||[]){const raw=side.team,place=alignment[raw.abbreviation];if(place&&!teamMap.has(String(raw.id)))teamMap.set(String(raw.id),{id:String(raw.id),name:raw.displayName,short:raw.abbreviation,logo:raw.logo||raw.logos?.[0]?.href,conference:place[0],division:`${place[0]} ${place[1]}`});}
+    app.teams=[...teamMap.values()];
+    if(app.teams.length!==32)throw Error('ESPN did not return all 32 teams.');
+    const remaining=[];
+    for(const event of events){const c=event.competitions?.[0],type=c?.status?.type;if(!type||c.competitors?.length!==2)throw Error('A matchup is incomplete.');const home=c.competitors.find(x=>x.homeAway==='home'),away=c.competitors.find(x=>x.homeAway==='away');if(!home||!away)throw Error('A matchup is incomplete.');if(type.completed){const hs=Number(home.score),as=Number(away.score);if(!Number.isFinite(hs)||!Number.isFinite(as))throw Error('A final score is unavailable.');const completedGame={a:String(home.team.id),b:String(away.team.id),scores:[hs,as]};app.completed.push(completedGame);app.pastGames.push({...completedGame,week:event.week?.number,date:event.date});}else if(type.state==='pre'||type.state==='in')remaining.push({event,home,away});}
+    app.currentBaseline=calculateCurrentStandings(app.teams,app.completed);
+    app.divisionOrder=app.currentBaseline.divisionOrder;
+    remaining.sort((a,b)=>(a.event.week?.number||99)-(b.event.week?.number||99)||a.event.date.localeCompare(b.event.date));
+    if(!remaining.length)throw Error('The regular season is complete.');
+    let next=0,finished=0;
+    app.games=new Array(remaining.length);
+    async function loadPredictions(){while(next<remaining.length){const i=next++, {event,home,away}=remaining[i];let p=.5,tie=0;try{const response=await fetch(`${ESPN}/summary?event=${event.id}`);if(!response.ok)throw Error();const prediction=parseGamePrediction(await response.json(),event,home,away);if(!prediction)throw Error();p=prediction.home/100;tie=prediction.tie/100;}catch{app.missing++;}app.games[i]={a:String(home.team.id),b:String(away.team.id),p,tie,live:event.competitions?.[0]?.status?.type?.state==='in',week:event.week?.number,date:event.date};finished++;setStatus(`Loading game predictions · ${finished} / ${remaining.length}`);}}
+    await Promise.all(Array.from({length:8},loadPredictions));
+    renderGames();
+    app.worker=new Worker('../playoff-worker.js?v=10');
+    app.worker.onerror=()=>errorState('Could not run playoff simulations. Please refresh.');
+    app.worker.onmessage=({data})=>{
+      if(data.progress){const percent=Math.floor(data.progress/data.total*100);$('#load-progress').hidden=false;$('#load-progress').value=percent;setStatus(`Running playoff simulations · ${percent}%`);return;}
+      app.iterations=data.iterations;app.worker.terminate();app.worker=null;
+      app.calculator=new Worker('calc-worker.js?v=9');
+      app.calculator.onerror=()=>errorState('Could not calculate the scenario. Please refresh.');
+      app.calculator.onmessage=({data:result})=>{if(result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
+      app.calculator.postMessage({type:'init',teams:app.teams,games:app.games,completed:app.completed,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations,baselineCounts:data.counts,request:++app.request},[data.outcomes.buffer,data.qualified.buffer]);
+      setStatus('Calculating team odds…');
+    };
+    app.worker.postMessage({teams:app.teams.map(({id,name,division,conference})=>({id,name,division,conference})),completed:app.completed,remaining:app.games,iterations:100000});
+  } catch(error) {errorState(`Unable to load: ${error.message}`);}
+}
+load();
