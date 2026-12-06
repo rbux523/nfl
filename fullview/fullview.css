@@ -44,11 +44,6 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 
 .division-link { border:0; padding:0; background:transparent; color:inherit; font:inherit; text-transform:inherit; text-decoration:underline; text-underline-offset:.15em; cursor:pointer; }.division-link:focus-visible,.division-team-link:focus-visible { outline:3px solid var(--red); outline-offset:2px; }.division-detail { border:1px solid var(--ink); padding:1rem; background:var(--panel); }.division-detail h2 { margin:1.4rem 0 1rem; }.division-table-wrap { overflow-x:auto; }.division-detail table { width:100%; border-collapse:collapse; text-align:left; font-size:.65rem; font-variant-numeric:tabular-nums; }.division-detail th { padding:.55rem .3rem; color:var(--muted); font-size:.56rem; font-weight:500; }.division-detail td { padding:.5rem .3rem; border-top:1px solid var(--line); white-space:nowrap; }.division-team-link { display:flex; align-items:center; gap:.4rem; border:0; padding:0; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }.division-team-link .team-logo { width:27px; height:27px; }
 
-.live-badge { display:inline-flex; align-items:center; gap:.2rem; color:#b31818; font-size:.5rem; font-weight:700; line-height:1; white-space:nowrap; }
-.live-badge::before { content:''; width:.35rem; height:.35rem; border-radius:50%; background:#d20a0a; animation:live-pulse 1.4s ease-in-out infinite; }
-.game { position:relative; }.game-live { position:absolute; z-index:1; left:50%; top:.1rem; transform:translateX(-50%); padding:.12rem .2rem; background:white; pointer-events:none; }.key-week .live-badge { display:flex; margin-top:.3rem; }
-@keyframes live-pulse { 50% { opacity:.2; } }
-@media (prefers-reduced-motion:reduce) { .live-badge::before { animation:none; } }
 
 .load-strip { position:relative; overflow:hidden; }.load-strip #load-message { position:relative; z-index:1; color:#18351e; }.load-strip progress { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; appearance:none; -webkit-appearance:none; background:#e9e6dc; }.load-strip progress[hidden] { display:none; }.load-strip progress::-webkit-progress-bar { background:#e9e6dc; }.load-strip progress::-webkit-progress-value { background:#91d5a1; }.load-strip progress::-moz-progress-bar { background:#91d5a1; }
 
@@ -105,3 +100,19 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 @media (max-width:1099px) { .division-team-link .division-team-name { display:none; }.division-team-link .division-team-short { display:inline; }.division-detail table { table-layout:auto; }.division-detail td { white-space:nowrap; } }
 
 .seed-team .delta { font-size:.53rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+.game-upcoming { gap:.25rem; padding:.3rem; background:var(--paper); }.game-upcoming .game-pick { gap:.3rem; min-height:45px; padding:.3rem; border:1px solid var(--line); background:white; font-size:.6rem; }.game-upcoming .game-pick + .game-pick { border-left:1px solid var(--line); }.game-pick .key-team { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; min-width:0; }.game-pick .key-team .game-probability { margin-left:0; color:var(--muted); font-size:.52rem; white-space:nowrap; }.game-pick .game-impact:not([hidden]) { margin-left:auto; }.game-upcoming .game-pick.selected { border-color:#18723b; box-shadow:inset 0 0 0 1px #18723b; }
+@media (max-width:1099px) { .game-upcoming .game-pick { gap:.2rem; }.game-pick .key-team .game-probability { font-size:.48rem; } }
+
+.focus-card { border:0; padding:0; background:transparent; }
+@media (max-width:1099px) { .focus-card { padding:0; } }
+
+.game-upcoming { gap:0; padding:0; background:var(--panel); }.game-upcoming .game-pick { border:0; }.game-upcoming .game-pick + .game-pick { border-left:1px solid var(--line); }
+
+.game-upcoming .game-pick:not(.has-impact):hover { background:#eeece5; }.game-upcoming .game-pick.selected:not(.has-impact):hover { background:#e8f3e9; }
+
+.topbar .header-links { display:flex; align-items:center; gap:.75rem; }.header-links a { color:var(--ink); font-size:.62rem; text-decoration:none; white-space:nowrap; }.header-links a:hover { text-decoration:underline; }
+@media (max-width:1099px) { .topbar .header-links { order:2; flex-basis:100%; }.topbar .header-status { order:3; }.topbar .back-link { order:1; } }
+
+.topbar { gap:1.2rem; }.topbar .brand { font-size:1.25rem; }.topbar .header-links { gap:1rem; margin-left:auto; }.topbar .header-links a { font-size:.65rem; }.topbar .header-links a[aria-current="page"] { text-decoration:underline; text-underline-offset:.25rem; }.topbar .header-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:1099px) { .topbar { gap:.65rem; }.topbar .brand { font-size:1rem; }.topbar .header-links { flex-wrap:wrap; gap:.5rem .8rem; margin-left:0; }.topbar .header-links a { font-size:.6rem; } }

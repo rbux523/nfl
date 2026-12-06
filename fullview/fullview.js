@@ -1,6 +1,7 @@
 const ESPN='https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 const CURRENT_SEASON=new Date().getMonth()<6?new Date().getFullYear()-1:new Date().getFullYear();
-let selectedSeason=CURRENT_SEASON, loadEpoch=0;
+const requestedSeason=Number(new URLSearchParams(location.search).get('season'));
+let selectedSeason=requestedSeason>=2002 && requestedSeason<=CURRENT_SEASON?requestedSeason:CURRENT_SEASON, loadEpoch=0;
 const alignment={OAK:['AFC','West'],SD:['AFC','West'],STL:['NFC','West'],JAC:['AFC','South'],ARI:['NFC','West'],ATL:['NFC','South'],BAL:['AFC','North'],BUF:['AFC','East'],CAR:['NFC','South'],CHI:['NFC','North'],CIN:['AFC','North'],CLE:['AFC','North'],DAL:['NFC','East'],DEN:['AFC','West'],DET:['NFC','North'],GB:['NFC','North'],HOU:['AFC','South'],IND:['AFC','South'],JAX:['AFC','South'],KC:['AFC','West'],LV:['AFC','West'],LAC:['AFC','West'],LAR:['NFC','West'],MIA:['AFC','East'],MIN:['NFC','North'],NE:['AFC','East'],NO:['NFC','South'],NYG:['NFC','East'],NYJ:['AFC','East'],PHI:['NFC','East'],PIT:['AFC','North'],SF:['NFC','West'],SEA:['NFC','West'],TB:['NFC','South'],TEN:['AFC','South'],WSH:['NFC','East']};
 const $=selector=>document.querySelector(selector);
 const picks=new Map();
@@ -48,11 +49,11 @@ function renderDivisionDetail(result) {
     const overall=divisionView==='current'?formatCurrent(r):result.matches?`${w.toFixed(1)}-${l.toFixed(1)}${t>=.05?`-${t.toFixed(1)}`:''}`:'—';
     const div=divisionView==='current'?formatCurrent(current.divisionRecords.get(team.id)):formatProjected(result.divisionRecords,i);
     const conf=divisionView==='current'?formatCurrent(current.conferenceRecords.get(team.id)):formatProjected(result.conferenceRecords,i);
-    const chance=result.matches?pct(result.counts[i]/result.matches*100):'—';
+    const chance=result.matches?pct(result.divisionTitles[i]/result.matches*100):'—';
     return `<tr><td>${position+1}</td><td>${app.historical?`<span class="division-team-link">${logo(team)}<span class="division-team-name">${team.name}</span><span class="division-team-short">${team.short}</span></span>`:`<button type="button" class="division-team-link" data-team-index="${i}">${logo(team)}<span class="division-team-name">${team.name}</span><span class="division-team-short">${team.short}</span></button>`}</td><td>${overall}</td><td>${div}</td><td>${conf}</td>${app.historical?'':`<td>${chance}</td>`}</tr>`;
   }).join('');
   $('#team-grid').classList.add('team-focus-mode');
-  $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th>${app.historical?'':'<th>Playoffs</th>'}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  $('#team-grid').innerHTML=`<div class="division-detail"><button type="button" class="focus-back" data-all-teams>← All teams</button><h2>${focusedDivision}</h2>${divisionView==='projected'?'<p class="standings-note">Average projected records</p>':''}<div class="division-table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>Div</th><th>Conf</th>${app.historical?'':'<th>Win div</th>'}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function renderTeamFocus(result) {
   const team=app.teams[focusedTeam], matches=result.matches;
@@ -73,7 +74,7 @@ function renderTeamFocus(result) {
       const detail=odds?`${odds.chance.toFixed(1)} percent, ${change>0?'+':''}${change.toFixed(1)} points`:'unavailable';
       return `<button type="button" class="key-game-pick ${picks.get(index)===side?'selected':''}" data-heat="${heat}" style="--heat:${change===null?0:Math.min(Math.abs(change)/10,1).toFixed(3)}" data-key-game="${index}" data-result="${side}" aria-pressed="${picks.get(index)===side}" aria-label="${team.name} win probability ${win.toFixed(1)} percent; selected team odds ${detail}">${logo(team)}<span class="key-team">${team.short}<small>${win.toFixed(1)}% win</small></span><span class="key-result"><strong>${odds?pct(odds.chance):'—'}</strong><small class="delta ${change===null?'neutral':change>0?'up':change<0?'down':'neutral'}">${change===null?'':`${change>0?'+':''}${change.toFixed(1)} pts`}</small></span></button>`;
     };
-    return `<div class="key-game"><span class="key-week">Week ${game.week||'TBD'}${game.live?'<span class="live-badge">LIVE</span>':''}</span><div class="key-game-options">${option(away,-1,chances?.[0])}${option(home,1,chances?.[1])}</div></div>`;
+    return `<div class="key-game"><span class="key-week">Week ${game.week||'TBD'}</span><div class="key-game-options">${option(away,-1,chances?.[0])}${option(home,1,chances?.[1])}</div></div>`;
   };
   const completedGames=showAllTeamGames?app.pastGames.filter(game=>game.a===team.id || game.b===team.id).sort((a,b)=>(a.week||99)-(b.week||99)||(a.date||'').localeCompare(b.date||'')):[];
   const pastRows=completedGames.map(game=>{
@@ -94,7 +95,8 @@ function updateGameImpacts(result) {
     if(!preview)return;
     const index=Number(button.dataset.game), side=Number(button.dataset.result)===1?1:0;
     const selectionMatches=result.selectedSeeds?.length===selectedSeeds.size && result.selectedSeeds.every(seed=>selectedSeeds.has(seed));
-    const value=focusedTeam!==null && result.focusTeam===focusedTeam && selectionMatches?result.impacts?.[index]?.[side]:null;
+    const selected=picks.get(index)===Number(button.dataset.result);
+    const value=focusedTeam!==null && result.focusTeam===focusedTeam && selectionMatches && result.matches && selectedSeeds.size?(selected?0:result.impacts?.[index]?.[side]):null;
     preview.hidden=focusedTeam===null;
     const rounded=value==null?null:Math.round(value*10)/10;
     const chance=value===null||value===undefined||!result.matches?null:[...selectedSeeds].reduce((sum,seed)=>sum+result.seedCounts[focusedTeam*7+seed-1],0)/result.matches*100+value;
@@ -103,7 +105,7 @@ function updateGameImpacts(result) {
     button.style.setProperty('--heat',rounded===null?'0':Math.min(Math.abs(rounded)/10,1).toFixed(3));
     button.classList.toggle('has-impact',focusedTeam!==null);
     preview.className='game-impact';
-    preview.title=picks.get(index)===Number(button.dataset.result)?'Change if this selection is cleared':'Change if this team wins';
+    preview.title=selected?'Current odds with this result selected':'Change if this team wins';
   });
 }
 function showTeamPanel(result) {
@@ -159,8 +161,8 @@ function renderGames() {
       const side=(team,score,won)=>`<div class="game-final-side ${won?'winner':''}">${logo(team)}<span>${team.short}</span><strong>${score}</strong></div>`;
       return `<div class="game game-final" aria-label="Final: ${away.name} ${game.scores[1]}, ${home.name} ${game.scores[0]}">${side(away,game.scores[1],game.scores[1]>game.scores[0])}${side(home,game.scores[0],game.scores[0]>game.scores[1])}</div>`;
     }
-    const option=(team,result)=>{const probability=(result===1?game.p:1-game.p-game.tie)*100;return `<button type="button" class="game-pick" disabled data-game="${index}" data-result="${result}" aria-label="${team.name} wins, ${probability.toFixed(1)}% chance" aria-pressed="false">${logo(team)}<span>${team.short}</span><span class="game-probability">${probability.toFixed(1)}%</span><span class="game-impact delta neutral" hidden></span></button>`;};
-    return `<div class="game game-upcoming">${game.live?'<span class="live-badge game-live">LIVE</span>':''}${option(away,-1)}${option(home,1)}</div>`;
+    const option=(team,result)=>{const probability=(result===1?game.p:1-game.p-game.tie)*100;return `<button type="button" class="game-pick" disabled data-game="${index}" data-result="${result}" aria-label="${team.name} wins, ${probability.toFixed(1)}% chance" aria-pressed="false">${logo(team)}<span class="key-team">${team.short}<small class="game-probability">${probability.toFixed(1)}% win</small></span><span class="game-impact delta neutral" hidden></span></button>`;};
+    return `<div class="game game-upcoming">${option(away,-1)}${option(home,1)}</div>`;
   }).join('')}</div></section>`).join('') || '<p class="empty">No games available.</p>';
   if(!mobileLayout.matches || document.body.classList.contains('games-drawer-open'))requestAnimationFrame(positionGameList);
 }
@@ -281,6 +283,8 @@ $('#clear-picks').addEventListener('click',()=>{if(!app.ready)return;picks.clear
 async function load(year){
   const epoch=++loadEpoch;
   selectedSeason=year;
+  const seasonUrl=new URL(location.href);seasonUrl.searchParams.set('season',year);history.replaceState(null,'',seasonUrl);
+  document.querySelectorAll('[data-season-link]').forEach(link=>{const url=new URL(link.dataset.seasonLink,location.href);url.searchParams.set('season',year);link.href=url;});
   app.worker?.terminate();app.calculator?.terminate();app.bracketObserver?.disconnect();app.worker=null;app.calculator=null;
   Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,historical:year!==CURRENT_SEASON});
   picks.clear();$('#picks-count').hidden=true;$('#picks-count').textContent='0';app.drawerPositioned=false;focusedTeam=null;focusedDivision=null;showAllTeamGames=false;divisionView='current';outlookView='current';oddsView='playoff';
@@ -339,6 +343,6 @@ async function load(year){
 }
 const seasonSelect=$('#season-select');
 for(let season=CURRENT_SEASON;season>=2002;season--)seasonSelect.add(new Option(season,season));
-seasonSelect.value=String(CURRENT_SEASON);
+seasonSelect.value=String(selectedSeason);
 seasonSelect.addEventListener('change',event=>load(Number(event.target.value)));
-load(CURRENT_SEASON);
+load(selectedSeason);

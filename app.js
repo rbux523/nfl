@@ -284,7 +284,7 @@ async function loadWeeklySchedule(season, request) {
         const when=canceled ? 'Canceled' : completed ? 'Final' : live ? (type.shortDetail || 'In progress') : scheduleDate(e);
         const result=completed || live ? `${away.team.abbreviation} ${away.score} · ${home.team.abbreviation} ${home.score}` : canceled ? 'Canceled' : 'Loading…';
         if(!completed && !canceled && !live)upcoming.push(e);
-        return `<div class="schedule-game"><div class="game-meta">${live?'<span class="live-badge">LIVE</span> ':''}${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
+        return `<div class="schedule-game"><div class="game-meta">${when}</div><div class="game-matchup"><span>${logoFor(away.team)}${away.team.abbreviation} <small>at</small> ${logoFor(home.team)}${home.team.abbreviation}</span><span class="game-prediction" id="prediction-${e.id}">${result}</span></div></div>`;
       }).join('')}</div></section>`;
     }).join('');
     let next=0, done=0, missing=0;
@@ -385,7 +385,7 @@ function renderScenarioTeam() {
   $('#scenario-games').innerHTML=ordered.length ? `<p class="scenario-hint">Pick winners across the league. Picks stack; tap again to clear.</p>${[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b), home=teams.find(t=>t.id===game.a);
     const option=(t,result) => `<button type="button" class="scenario-pick" data-game="${index}" data-result="${result}" data-team-name="${t.name}" aria-pressed="false" aria-label="${t.name} wins">${logoFor(t)}<span class="scenario-pick-impact"><strong class="scenario-preview">—</strong><small class="scenario-delta"></small></span></button>`;
-    return `<div class="scenario-game" data-scenario-game="${index}">${game.live?'<span class="live-badge scenario-live">LIVE</span>':''}<div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
+    return `<div class="scenario-game" data-scenario-game="${index}"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('')}` : '<p class="playoff-intro">No remaining games.</p>';
   updateScenarioOdds();
 }
@@ -480,7 +480,7 @@ function setupSeedScenarios() {
   $('#seed-scenario-games').innerHTML=[...weeks.entries()].map(([week,items])=>`<section class="scenario-week"><h4>${week==='TBD'?'Week TBD':`Week ${week}`}</h4><div class="scenario-week-games">${items.map(({game,index})=>{
     const away=teams.find(t=>t.id===game.b),home=teams.find(t=>t.id===game.a);
     const option=(team,result)=>`<button type="button" class="scenario-pick" data-seed-game="${index}" data-result="${result}" aria-pressed="false" aria-label="${team.name} wins">${logoFor(team)}</button>`;
-    return `<div class="scenario-game">${game.live?'<span class="live-badge scenario-live">LIVE</span>':''}<div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
+    return `<div class="scenario-game"><div class="scenario-matchup">${option(away,-1)}${option(home,1)}</div></div>`;
   }).join('')}</div></section>`).join('');
   $('#seed-scenario-controls').hidden=games.length===0;
   updateSeedScenario();
