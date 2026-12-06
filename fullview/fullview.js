@@ -1,4 +1,5 @@
 const ESPN='https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+const fullviewBase=new URL('.',document.currentScript.src);
 const CURRENT_SEASON=new Date().getMonth()<6?new Date().getFullYear()-1:new Date().getFullYear();
 const requestedSeason=Number(new URLSearchParams(location.search).get('season'));
 let selectedSeason=requestedSeason>=2002 && requestedSeason<=CURRENT_SEASON?requestedSeason:CURRENT_SEASON, loadEpoch=0;
@@ -326,13 +327,13 @@ async function load(year){
     await Promise.all(Array.from({length:8},loadPredictions));
     if(epoch!==loadEpoch)return;
     renderGames();
-    app.worker=new Worker('../playoff-worker.js?v=10');
+    app.worker=new Worker(new URL('../playoff-worker.js?v=10',fullviewBase));
     app.worker.onerror=()=>errorState('Could not run playoff simulations. Please refresh.');
     app.worker.onmessage=({data})=>{
       if(epoch!==loadEpoch)return;
       if(data.progress){const percent=Math.floor(data.progress/data.total*100);$('#load-progress').hidden=false;$('#load-progress').value=percent;setStatus(`Running playoff simulations · ${percent}%`);return;}
       app.iterations=data.iterations;app.worker.terminate();app.worker=null;
-      app.calculator=new Worker('calc-worker.js?v=10');
+      app.calculator=new Worker(new URL('calc-worker.js?v=10',fullviewBase));
       app.calculator.onerror=()=>errorState('Could not calculate the scenario. Please refresh.');
       app.calculator.onmessage=({data:result})=>{if(epoch!==loadEpoch || result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
       app.calculator.postMessage({type:'init',teams:app.teams,games:app.games,completed:app.completed,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations,baselineCounts:data.counts,request:++app.request},[data.outcomes.buffer,data.qualified.buffer]);

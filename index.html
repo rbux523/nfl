@@ -3,218 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Live NFL division and conference standings calculated from completed ESPN game results.">
-  <title>NFL standings</title>
-  <link rel="icon" type="image/png" href="nfl-logo.png">
+  <meta name="description" content="Explore NFL playoff scenarios across the league.">
+  <title>NFL Playoff Picture</title>
   <link rel="apple-touch-icon" href="nfl-logo.png">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NFL standings">
+  <meta property="og:title" content="NFL Playoff Picture">
   <meta property="og:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
-  <meta property="og:url" content="https://rbux523.github.io/nfl/">
-  <meta property="og:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
+  <meta property="og:url" content="https://nfl.ryanbuxton.dev/">
+  <meta property="og:image" content="https://nfl.ryanbuxton.dev/nfl-logo.png">
   <meta property="og:image:alt" content="NFL shield logo">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="NFL standings">
+  <meta name="twitter:title" content="NFL Playoff Picture">
   <meta name="twitter:description" content="Explore NFL standings, the playoff picture, game predictions, and playoff scenarios.">
-  <meta name="twitter:image" content="https://rbux523.github.io/nfl/nfl-logo.png">
+  <meta name="twitter:image" content="https://nfl.ryanbuxton.dev/nfl-logo.png">
   <meta name="twitter:image:alt" content="NFL shield logo">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="icon" type="image/png" href="nfl-logo.png">
+  <link rel="stylesheet" href="fullview/fullview.css?v=48">
 </head>
 <body>
-  <div id="simulation-banner" class="simulation-banner" hidden>
-    <div class="simulation-banner-label"><strong id="simulation-banner-title">Playoff simulation running</strong><span id="simulation-percent">0%</span></div>
-    <div id="simulation-progress" class="simulation-progress" role="progressbar" aria-label="Playoff simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="simulation-progress-fill" class="simulation-progress-fill"></div></div>
-  </div>
-  <header class="site-header">
-    <a class="wordmark" href="./" aria-label="NFL standings home">NFL <span>STANDINGS</span></a>
-    <div class="season-picker">
-      <label for="season">Season</label>
-      <select id="season" aria-label="Season"></select>
-    </div>
+  <header class="topbar">
+    <progress id="load-progress" max="100" value="0" aria-label="Playoff simulation progress" hidden></progress>
+    <a class="brand" data-season-link="./" href="./">NFL <span>PLAYOFF PICTURE</span></a>
+    <div class="topbar-title"><label class="visually-hidden" for="season-select">Season</label><select id="season-select" aria-label="Season"></select></div>
+    <nav class="header-links" aria-label="Pages"><a aria-current="page" data-season-link="./" href="./">Playoff picture</a><a data-season-link="strength/" href="strength/">Strength of schedule</a><a data-season-link="schedule/" href="schedule/">Full schedule</a><a data-season-link="tiebreakers/" href="tiebreakers/">Tiebreakers</a></nav>
+    <span id="load-message" class="header-status" role="status" aria-live="polite">Loading season…</span>
   </header>
-
-  <nav class="jump-nav" aria-label="Standings navigation">
-      <a href="#playoffs">Playoffs</a>
-      <a href="#divisions">Divisions</a>
-      <a href="#seeds" data-projection>Seed odds</a>
-      <a href="#scenarios" data-projection>Scenarios</a>
-      <a href="#seed-scenarios" data-projection>Seed scenarios</a>
-      <a href="#schedule">Schedule</a>
-      <a href="#schedule-strength">Schedule strength</a>
-      <a href="#method">Tiebreakers</a>
-      <a href="./fullview/" class="fullview-link">Full view ↗</a>
-  </nav>
-
-  <main>
-    <h1 class="visually-hidden">NFL standings</h1>
-    <p id="status" class="status" role="status">Loading completed games…</p>
-
-
-
-    <section class="conference-section" id="playoffs" aria-labelledby="playoffs-title">
-      <div class="section-heading"><h2 id="playoffs-title">Playoff picture</h2></div>
-      <div class="playoff-controls">
-        <div class="view-toggle" data-projection role="group" aria-label="Playoff picture view">
-          <button type="button" data-view-group="playoff" data-view="current" aria-pressed="true">Current</button><button type="button" data-view-group="playoff" data-view="projected" aria-pressed="false" disabled title="Available when simulations finish">Projected</button>
-        </div>
-        <div class="view-toggle" role="group" aria-label="Playoff conference">
-          <button type="button" data-conference-choice="AFC" aria-pressed="true">AFC</button><button type="button" data-conference-choice="NFC" aria-pressed="false">NFC</button>
-        </div>
-      </div>
-      <div id="playoff-picture" class="division-grid" data-view-panel aria-live="polite"></div>
-      <div id="playoff-projected-panel" data-view-panel hidden>
-        <p id="projected-status" class="simulation-status" role="status"></p>
-        <div id="projected-standings" class="division-grid"></div>
-      </div>
-      <div id="simulation-status" class="simulation-status" role="status" aria-live="polite"></div>
+  <main class="workspace">
+    <div class="mobile-conference" role="group" aria-label="Conference"><button type="button" data-mobile-conference="AFC" aria-pressed="true">AFC</button><button type="button" data-mobile-conference="NFC" aria-pressed="false">NFC</button></div>
+    <section class="panel teams-panel" aria-labelledby="teams-title">
+      <div class="panel-head"><div><h1 id="teams-title">Standings</h1></div></div>
+      <div class="outlook-controls" id="division-controls"><div class="outlook-toggle division-view-toggle" role="group" aria-label="Division standings view"><button type="button" data-division-view="current" aria-pressed="true">Current</button><button type="button" data-division-view="projected" aria-pressed="false">Projected</button></div></div>
+      <div id="team-grid" class="conference-grid" aria-live="polite"><p class="empty">Loading teams…</p></div>
+      <section id="historical-bracket" class="historical-bracket" aria-labelledby="bracket-title" hidden><h2 id="bracket-title">Playoff bracket</h2><div id="bracket-content"></div></section>
     </section>
-
-    <section class="divisions-section" aria-labelledby="divisions-title" id="divisions">
-      <div class="section-heading"><h2 id="divisions-title">Divisions</h2></div>
-      <div class="view-toggle" data-projection role="group" aria-label="Division standings view">
-        <button type="button" data-view-group="division" data-view="current" aria-pressed="true">Current</button><button type="button" data-view-group="division" data-view="projected" aria-pressed="false" disabled title="Available when simulations finish">Projected</button>
-      </div>
-      <div id="division-standings" class="division-grid" data-view-panel aria-live="polite"></div>
-      <div id="division-projected-panel" data-view-panel hidden>
-        <p class="playoff-intro">Ranked by division-title odds.</p>
-        <p id="projected-division-status" class="simulation-status" role="status"></p>
-        <div id="projected-divisions" class="division-grid"></div>
-      </div>
+    <section id="games-drawer" class="panel games-panel" aria-labelledby="games-title">
+      <div class="panel-head"><div><h2 id="games-title">Remaining games</h2></div><div class="games-actions"><button id="clear-picks" class="clear-button" type="button" disabled>Clear picks</button><button id="close-games" class="clear-button mobile-only" type="button">Done</button></div></div>
+      <div id="game-list"><p class="empty">Loading schedule…</p></div>
     </section>
-
-    <section class="conference-section" id="seeds" data-projection aria-labelledby="seeds-title">
-      <div class="section-heading"><h2 id="seeds-title">Seed odds</h2></div>
-      <p class="playoff-intro">Showing teams with at least a 1% chance.</p>
-      <div class="view-toggle" role="group" aria-label="Seed odds conference">
-        <button type="button" data-seed-conference="AFC" aria-pressed="true">AFC</button><button type="button" data-seed-conference="NFC" aria-pressed="false">NFC</button>
-      </div>
-      <p id="seed-status" class="simulation-status" role="status">Waiting for playoff simulations…</p>
-      <div id="seed-odds" class="division-grid"></div>
-    </section>
-
-    <section class="conference-section" id="scenarios" data-projection aria-labelledby="scenarios-title">
-      <div class="section-heading"><h2 id="scenarios-title">Playoff scenarios</h2></div>
-      <p class="playoff-intro">Choose a team and pick winners across the league.</p>
-      <div class="scenario-panel">
-        <span class="scenario-label" id="scenario-team-label">Team</span>
-        <select id="scenario-team" hidden aria-hidden="true" tabindex="-1" disabled><option>Waiting for simulations…</option></select>
-        <details class="team-picker" id="team-picker">
-          <summary id="team-picker-summary" aria-labelledby="scenario-team-label team-picker-summary">Waiting for simulations…</summary>
-          <div id="team-picker-options" class="team-picker-options"></div>
-        </details>
-        <div id="scenario-record" class="scenario-record" aria-live="polite"></div>
-        <div class="scenario-result" aria-live="polite"><strong id="scenario-odds">—</strong><span id="scenario-odds-label">chance to make the playoffs</span><p id="scenario-sample">Waiting for playoff simulations…</p></div>
-        <div id="scenario-seeds" class="scenario-seeds" aria-live="polite"></div>
-        <div id="scenario-games-controls" class="scenario-games-controls" hidden>
-          <h3>Remaining games</h3>
-          <button type="button" id="scenario-reset" disabled>Clear game picks</button>
-        </div>
-        <div id="scenario-games"></div>
-      </div>
-    </section>
-
-    <section class="conference-section" id="seed-scenarios" data-projection aria-labelledby="seed-scenarios-title">
-      <div class="section-heading"><h2 id="seed-scenarios-title">Seed scenarios</h2></div>
-      <div class="scenario-panel seed-scenario-panel">
-        <div class="seed-scenario-selectors">
-          <label for="seed-scenario-conference">Conference<select id="seed-scenario-conference" disabled><option value="AFC">AFC</option><option value="NFC">NFC</option></select></label>
-          <label for="seed-scenario-seed">Seed<select id="seed-scenario-seed" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
-        </div>
-        <p id="seed-scenario-status" class="simulation-status" role="status">Waiting for simulations…</p>
-        <div id="seed-scenario-teams" aria-live="polite"></div>
-        <div id="seed-scenario-controls" class="scenario-games-controls" hidden>
-          <h3>Remaining games</h3>
-          <button type="button" id="seed-scenario-reset" disabled>Clear game picks</button>
-        </div>
-        <div id="seed-scenario-games"></div>
-      </div>
-    </section>
-
-    <section class="conference-section" id="schedule" aria-labelledby="schedule-title">
-      <div class="section-heading"><h2 id="schedule-title">Weekly schedule</h2></div>
-      <p class="playoff-intro">Game times are local.</p>
-      <div class="week-picker"><label for="schedule-week">Week</label><select id="schedule-week" disabled><option>Loading…</option></select></div>
-      <p id="schedule-status" class="simulation-status" role="status" aria-live="polite">Loading schedule…</p>
-      <div id="weekly-schedule" class="weekly-schedule"></div>
-    </section>
-
-
-
-
-
-    <section class="conference-section" id="schedule-strength" aria-labelledby="schedule-strength-title">
-      <div class="section-heading"><h2 id="schedule-strength-title">Strength of schedule</h2></div>
-      <p class="playoff-intro">Hardest first, based on opponents’ records. Repeat matchups count separately; ties count as half a win. Projected strength uses simulated final records.</p>
-      <div class="strength-tabs" role="group" aria-label="Strength of schedule view">
-        <button type="button" data-strength-choice="current" aria-pressed="true">Current</button><button type="button" data-strength-choice="remaining" aria-pressed="false">Remaining</button><button type="button" data-strength-choice="overall" aria-pressed="false">Overall</button><button type="button" data-strength-choice="projected" data-projection aria-pressed="false">Projected overall</button>
-      </div>
-      <div id="schedule-strength-tables" class="division-grid" aria-live="polite"></div>
-    </section>
-    <section class="method" id="method" aria-labelledby="method-title">
-      <h2 id="method-title">NFL tiebreakers</h2>
-      <p>Apply these in order after winning percentage. A tie counts as half a win and half a loss. <a href="https://www.nfl.com/standings/tie-breaking-procedures">Official NFL procedures</a></p>
-      <div class="tiebreaker-grid">
-        <div>
-          <h3>Division title</h3>
-          <p>For two or more tied teams in one division:</p>
-          <ol>
-            <li>Record against each other</li>
-            <li>Division winning percentage</li>
-            <li>Winning percentage against common opponents</li>
-            <li>Conference winning percentage</li>
-            <li>Combined record of opponents defeated</li>
-            <li>Combined record of all opponents</li>
-            <li>Combined points scored and allowed rankings within the conference</li>
-            <li>Combined points scored and allowed rankings league-wide</li>
-            <li>Point differential against common opponents</li>
-            <li>Point differential in all games</li>
-            <li>Touchdown differential in all games</li>
-            <li>Coin toss</li>
-          </ol>
-        </div>
-        <div>
-          <h3>Wild card: two teams</h3>
-          <p>If both teams are in the same division, use the division procedure. Otherwise:</p>
-          <ol>
-            <li>Record against each other, if applicable</li>
-            <li>Conference winning percentage</li>
-            <li>Winning percentage against common opponents, with at least four games each</li>
-            <li>Combined record of opponents defeated</li>
-            <li>Combined record of all opponents</li>
-            <li>Combined points scored and allowed rankings within the conference</li>
-            <li>Combined points scored and allowed rankings league-wide</li>
-            <li>Point differential in conference games</li>
-            <li>Point differential in all games</li>
-            <li>Touchdown differential in all games</li>
-            <li>Coin toss</li>
-          </ol>
-        </div>
-        <div>
-          <h3>Wild card: three or more teams</h3>
-          <ol>
-            <li>Use division tiebreakers to leave one team from each division.</li>
-            <li>Apply a head-to-head sweep if one team beat every other team, or one team lost to every other team.</li>
-            <li>Conference winning percentage</li>
-            <li>Winning percentage against common opponents, with at least four games each</li>
-            <li>Combined record of opponents defeated</li>
-            <li>Combined record of all opponents</li>
-            <li>Combined points scored and allowed rankings within the conference</li>
-            <li>Combined points scored and allowed rankings league-wide</li>
-            <li>Point differential in conference games</li>
-            <li>Point differential in all games</li>
-            <li>Touchdown differential in all games</li>
-            <li>Coin toss</li>
-          </ol>
-        </div>
-      </div>
-      <p class="fine-print">Only one team advances at a time; the procedure is restarted for the remaining teams. When a multi-team tie is reduced to two, use the two-team procedure. Wild-card selection is repeated for each berth, preserving the original division order.</p>
-      <p class="fine-print">Data: ESPN. Standings ties that reach net touchdowns or a coin toss are flagged for official resolution.</p>
-      <p class="fine-print" data-projection>Simulations use ESPN game predictions, 50/50 where unavailable, and random draws for score-based tiebreakers. Odds are estimates, not official clinching or elimination results.</p>
+    <section class="panel standings-panel" aria-labelledby="standings-title">
+      <div class="panel-head"><div><h2 id="standings-title">Playoff picture</h2></div></div>
+      <div class="outlook-controls"><div class="outlook-toggle desktop-conference" role="group" aria-label="Conference"><button type="button" data-conference="AFC" aria-pressed="true">AFC</button><button type="button" data-conference="NFC" aria-pressed="false">NFC</button></div><div class="outlook-toggle standings-view-toggle" role="group" aria-label="Standings view"><button type="button" data-view="current" aria-pressed="true">Current</button><button type="button" data-view="projected" aria-pressed="false">Projected</button></div><div class="outlook-toggle odds-view-toggle" role="group" aria-label="Outlook type"><button type="button" data-odds-view="playoff" aria-pressed="true">Playoffs</button><button type="button" data-odds-view="seed" aria-pressed="false">Seeds</button></div></div>
+      <div id="standings-list"><p class="empty">Waiting for simulations…</p></div>
     </section>
   </main>
-
-  <footer>Data: ESPN scoreboard feed · Rules: NFL Football Operations</footer>
+  <button id="open-games" class="mobile-games-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="games-drawer">Games <span id="picks-count" hidden>0</span></button>
+  <script src="fullview/division-standings.js?v=3"></script>
   <script src="game-prediction.js?v=1"></script>
-  <script src="app.js?v=53"></script>
+  <script src="fullview/postseason-bracket.js?v=1"></script>
+  <script src="fullview/fullview.js?v=41"></script>
 </body>
 </html>

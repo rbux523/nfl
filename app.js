@@ -584,7 +584,7 @@ async function runSimulation(season, request) {
     await Promise.all(Array.from({length:8},fetchNext));
     if(request!==seasonRequest)return;
     const teams=[...state.teams.values()];
-    simulationWorker=new Worker('playoff-worker.js?v=10');
+    simulationWorker=new Worker('../playoff-worker.js?v=10');
     $('#simulation-banner-title').textContent='Playoff simulation running';
     setSimulationProgress(0);
     simulationWorker.onmessage=({data})=>{
