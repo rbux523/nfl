@@ -12,23 +12,44 @@ function standings(teams, probabilities, divisionTitles, wins, matches) {
     return [...champions,...others].map(row=>row.i);
   });
 }
-function calculate(picks,request,focusTeam,selectedSeeds=[1,2,3,4,5,6,7]) {
-  const {teams,games,completed,outcomes,qualified,iterations,baselineCounts}=data;
-  const seedCounts=new Uint32Array(teams.length*7), counts=new Uint32Array(teams.length), divisionTitles=new Uint32Array(teams.length), wins=new Float64Array(teams.length), ties=new Float64Array(teams.length), baseWins=new Float64Array(teams.length), baseTies=new Uint16Array(teams.length), gamesPlayed=new Uint16Array(teams.length);
-  const divisionRecords=new Uint32Array(teams.length*3), conferenceRecords=new Uint32Array(teams.length*3);
-  const baseDivision=new Uint16Array(teams.length*3), baseConference=new Uint16Array(teams.length*3);
-  function addScopedRecord(target,game,outcome) {
-    const a=game.aIndex,b=game.bIndex;
-    target[a*3+(outcome===1?0:outcome===-1?1:2)]++;
-    target[b*3+(outcome===-1?0:outcome===1?1:2)]++;
-  }
-  for(const game of completed) {
-    const outcome=Math.sign(game.scores[0]-game.scores[1]);
-    if(teams[game.aIndex].conference===teams[game.bIndex].conference)addScopedRecord(baseConference,game,outcome);
-    if(teams[game.aIndex].division===teams[game.bIndex].division)addScopedRecord(baseDivision,game,outcome);
+// Cache each simulated team's final records once so scenario changes only sum
+// matching seasons instead of replaying every remaining game for every pick.
+function prepareRecords() {
+  const {teams,games,completed,outcomes,iterations}=data, n=teams.length, size=iterations*n;
+  const baseWins=new Uint8Array(n), baseTies=new Uint8Array(n), baseDivision=new Uint16Array(n), baseConference=new Uint16Array(n), gamesPlayed=new Uint16Array(n);
+  function addScoped(target,a,b,outcome,offset=0) {
+    target[offset+a]+=outcome===1?1:outcome===-1?32:1024;
+    target[offset+b]+=outcome===-1?1:outcome===1?32:1024;
   }
   for(const game of [...completed,...games]){gamesPlayed[game.aIndex]++;gamesPlayed[game.bIndex]++;}
-  for(const game of completed){const a=game.aIndex,b=game.bIndex;if(game.scores[0]>game.scores[1])baseWins[a]++;else if(game.scores[0]<game.scores[1])baseWins[b]++;else {baseWins[a]+=.5;baseWins[b]+=.5;baseTies[a]++;baseTies[b]++;}}
+  for(const game of completed) {
+    const a=game.aIndex,b=game.bIndex,outcome=Math.sign(game.scores[0]-game.scores[1]);
+    baseWins[a]+=outcome===1?2:outcome===0?1:0;baseWins[b]+=outcome===-1?2:outcome===0?1:0;
+    if(!outcome){baseTies[a]++;baseTies[b]++;}
+    if(teams[a].conference===teams[b].conference)addScoped(baseConference,a,b,outcome);
+    if(teams[a].division===teams[b].division)addScoped(baseDivision,a,b,outcome);
+  }
+  const future=games.map(game=>({...game,sameConference:teams[game.aIndex].conference===teams[game.bIndex].conference,sameDivision:teams[game.aIndex].division===teams[game.bIndex].division}));
+  data.fallbackRecords={baseWins,baseTies,baseDivision,baseConference,gamesPlayed,future};
+  let winUnits,ties,division,conference;
+  try { winUnits=new Uint8Array(size);ties=new Uint8Array(size);division=new Uint16Array(size);conference=new Uint16Array(size); }
+  catch(error) { if(!(error instanceof RangeError))throw error;data.records=null;return; }
+  for(let run=0;run<iterations;run++) {
+    const teamOffset=run*n,gameOffset=run*games.length;
+    winUnits.set(baseWins,teamOffset);ties.set(baseTies,teamOffset);division.set(baseDivision,teamOffset);conference.set(baseConference,teamOffset);
+    for(let i=0;i<future.length;i++) {
+      const game=future[i],a=game.aIndex,b=game.bIndex,outcome=outcomes[gameOffset+i],ai=teamOffset+a,bi=teamOffset+b;
+      if(outcome===1)winUnits[ai]+=2;else if(outcome===-1)winUnits[bi]+=2;else{winUnits[ai]++;winUnits[bi]++;ties[ai]++;ties[bi]++;}
+      if(game.sameConference)addScoped(conference,a,b,outcome,teamOffset);
+      if(game.sameDivision)addScoped(division,a,b,outcome,teamOffset);
+    }
+  }
+  data.records={winUnits,ties,division,conference,gamesPlayed};
+}
+function calculate(picks,request,focusTeam,selectedSeeds=[1,2,3,4,5,6,7]) {
+  const {teams,games,outcomes,qualified,iterations,baselineCounts,records,fallbackRecords}=data;
+  const seedCounts=new Uint32Array(teams.length*7), counts=new Uint32Array(teams.length), divisionTitles=new Uint32Array(teams.length), wins=new Float64Array(teams.length), ties=new Float64Array(teams.length);
+  const divisionRecords=new Uint32Array(teams.length*3), conferenceRecords=new Uint32Array(teams.length*3);
   let matches=0;
   for(let run=0;run<iterations;run++) {
     const offset=run*games.length;
@@ -36,9 +57,24 @@ function calculate(picks,request,focusTeam,selectedSeeds=[1,2,3,4,5,6,7]) {
     for(const [index,result] of picks)if(outcomes[offset+index]!==result){ok=false;break;}
     if(!ok)continue;
     matches++;
-    for(let i=0;i<teams.length;i++){const seed=qualified[run*teams.length+i];if(seed){counts[i]++;seedCounts[i*7+seed-1]++;if(seed<=4)divisionTitles[i]++;}wins[i]+=baseWins[i];ties[i]+=baseTies[i];for(let k=0;k<3;k++){divisionRecords[i*3+k]+=baseDivision[i*3+k];conferenceRecords[i*3+k]+=baseConference[i*3+k];}}
-    for(let i=0;i<games.length;i++){const outcome=outcomes[offset+i], game=games[i];if(teams[game.aIndex].conference===teams[game.bIndex].conference)addScopedRecord(conferenceRecords,game,outcome);if(teams[game.aIndex].division===teams[game.bIndex].division)addScopedRecord(divisionRecords,game,outcome);if(outcome===1)wins[game.aIndex]++;else if(outcome===-1)wins[game.bIndex]++;else{wins[game.aIndex]+=.5;wins[game.bIndex]+=.5;ties[game.aIndex]++;ties[game.bIndex]++;}}
+    const teamOffset=run*teams.length;
+    for(let i=0;i<teams.length;i++) {
+      const position=teamOffset+i,seed=qualified[position],div=records?records.division[position]:fallbackRecords.baseDivision[i],conf=records?records.conference[position]:fallbackRecords.baseConference[i];
+      if(seed){counts[i]++;seedCounts[i*7+seed-1]++;if(seed<=4)divisionTitles[i]++;}
+      wins[i]+=(records?records.winUnits[position]:fallbackRecords.baseWins[i])/2;ties[i]+=records?records.ties[position]:fallbackRecords.baseTies[i];
+      divisionRecords[i*3]+=div&31;divisionRecords[i*3+1]+=(div>>5)&31;divisionRecords[i*3+2]+=(div>>10)&31;
+      conferenceRecords[i*3]+=conf&31;conferenceRecords[i*3+1]+=(conf>>5)&31;conferenceRecords[i*3+2]+=(conf>>10)&31;
+    }
+    if(!records) {
+      for(let i=0;i<games.length;i++) {
+        const game=fallbackRecords.future[i],a=game.aIndex,b=game.bIndex,outcome=outcomes[offset+i];
+        if(outcome===1)wins[a]++;else if(outcome===-1)wins[b]++;else{wins[a]+=.5;wins[b]+=.5;ties[a]++;ties[b]++;}
+        if(game.sameDivision){divisionRecords[a*3+(outcome===1?0:outcome===-1?1:2)]++;divisionRecords[b*3+(outcome===-1?0:outcome===1?1:2)]++;}
+        if(game.sameConference){conferenceRecords[a*3+(outcome===1?0:outcome===-1?1:2)]++;conferenceRecords[b*3+(outcome===-1?0:outcome===1?1:2)]++;}
+      }
+    }
   }
+  const gamesPlayed=records?records.gamesPlayed:fallbackRecords.gamesPlayed;
   let impacts=null, keyGames=null;
   if(Number.isInteger(focusTeam) && focusTeam>=0 && focusTeam<teams.length) {
     const total=new Uint32Array(games.length*2), made=new Uint32Array(games.length*2);
@@ -49,8 +85,8 @@ function calculate(picks,request,focusTeam,selectedSeeds=[1,2,3,4,5,6,7]) {
       let failures=0, failed=-1;
       for(const [index,result] of picks) if(outcomes[offset+index]!==result){failed=index;if(++failures>1)break;}
       if(failures>1)continue;
-      for(let i=0;i<games.length;i++) {
-        if(failures && failed!==i)continue;
+      const first=failures?failed:0,last=failures?failed+1:games.length;
+      for(let i=first;i<last;i++) {
         const outcome=outcomes[offset+i];
         if(picked.has(i)){unrestricted[i]++;unrestrictedMade[i]+=qualifiedTeam;}
         if(outcome===1 || outcome===-1){const k=i*2+(outcome===1?1:0);total[k]++;made[k]+=qualifiedTeam;}
@@ -76,6 +112,7 @@ self.onmessage=({data:message})=>{
     const index=new Map(message.teams.map((team,i)=>[team.id,i]));
     data={...message,games:message.games.map(game=>({...game,aIndex:index.get(game.a),bIndex:index.get(game.b)})),completed:message.completed.map(game=>({...game,aIndex:index.get(game.a),bIndex:index.get(game.b)}))};
     if(data.games.some(game=>game.aIndex===undefined||game.bIndex===undefined)||data.completed.some(game=>game.aIndex===undefined||game.bIndex===undefined))throw Error('A game is missing a team.');
+    prepareRecords();
     calculate([],message.request,message.focusTeam,message.selectedSeeds);
   } else if(message.type==='calculate' && data)calculate(message.picks,message.request,message.focusTeam,message.selectedSeeds);
 };

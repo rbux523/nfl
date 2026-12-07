@@ -166,3 +166,6 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 .standings-odds { font-size:.74rem; }
 .standings-change { font-size:.68rem; }
 .key-game-pick { color:var(--ink); appearance:none; -webkit-appearance:none; }
+
+.topbar-meta { display:flex; align-items:center; gap:.75rem; flex:0 1 330px; min-width:0; }.topbar-meta .topbar-title { flex:none; }.topbar-meta .header-status { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:1099px) { .topbar-meta { order:1; flex:1 0 100%; }.topbar-meta .topbar-title { margin-left:0; }.topbar-meta .header-status { order:0; flex-basis:auto; } }

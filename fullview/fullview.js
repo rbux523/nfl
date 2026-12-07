@@ -24,10 +24,18 @@ function updateProjectedDivisionOrder(result) {
     }
   }
 }
+function getCurrentStandings() {
+  if(!picks.size)return app.currentBaseline;
+  const key=[...picks].sort((a,b)=>a[0]-b[0]).map(([index,result])=>`${index}:${result}`).join(',');
+  if(app.currentStandingsKey!==key) {
+    app.currentStandings=calculateCurrentStandings(app.teams,app.completed,[...picks].map(([index,result])=>({...app.games[index],result})));
+    app.currentStandingsKey=key;
+  }
+  return app.currentStandings;
+}
 function renderTeams(result) {
   const {matches,counts,baselineCounts,divisionTitles,wins}=result;
-  const selected=[...picks].map(([index,result])=>({...app.games[index],result}));
-  const current=calculateCurrentStandings(app.teams,app.completed,selected);
+  const current=getCurrentStandings();
   const order=divisionView==='current'?current.divisionOrder:(app.projectedDivisionOrder||app.divisionOrder);
   $('#team-grid').classList.remove('team-focus-mode');
   $('#team-grid').innerHTML=['AFC','NFC'].map(conf=>`<div data-grid-conference="${conf}"><div class="conference-title">${conf}</div><div class="conference-divisions">${['North','East','South','West'].map(division=>{
@@ -40,7 +48,7 @@ function renderTeams(result) {
   }).join('')}</div></div>`).join('');
 }
 function renderDivisionDetail(result) {
-  const current=calculateCurrentStandings(app.teams,app.completed,[...picks].map(([index,result])=>({...app.games[index],result})));
+  const current=getCurrentStandings();
   const order=divisionView==='current'?current.divisionOrder:(app.projectedDivisionOrder||app.divisionOrder);
   const teams=app.teams.map((team,i)=>({team,i})).filter(item=>item.team.division===focusedDivision).sort((a,b)=>order.get(a.team.id)-order.get(b.team.id));
   const formatCurrent=r=>`${r.w}-${r.l}${r.t?`-${r.t}`:''}`;
@@ -115,9 +123,15 @@ function showTeamPanel(result) {
   $('#teams-title').textContent=focusedTeam!==null?'Team outlook':focusedDivision?'Division standings':'Standings';
   if(focusedTeam!==null)renderTeamFocus(result);else if(focusedDivision)renderDivisionDetail(result);else renderTeams(result);
 }
+function sendPendingScenario() {
+  if(app.calculatorBusy || !app.pendingCalculation)return;
+  const message=app.pendingCalculation;app.pendingCalculation=null;app.calculatorBusy=true;
+  app.calculator.postMessage(message);
+}
 function requestScenario() {
   setStatus('Updating scenario…');
-  app.calculator.postMessage({type:'calculate',picks:[...picks],focusTeam:focusedTeam,selectedSeeds:[...selectedSeeds],request:++app.request});
+  app.pendingCalculation={type:'calculate',picks:[...picks],focusTeam:focusedTeam,selectedSeeds:[...selectedSeeds],request:++app.request};
+  sendPendingScenario();
 }
 $('#team-grid').addEventListener('click',event=>{
   const showGames=event.target.closest('[data-show-team-games]');
@@ -125,7 +139,7 @@ $('#team-grid').addEventListener('click',event=>{
   const division=event.target.closest('[data-division]');
   if(app.ready && division){focusedDivision=division.dataset.division;focusedTeam=null;showTeamPanel(app.latestResult);return;}
   const keyGame=event.target.closest('[data-key-game]');
-  if(app.ready && keyGame){const index=Number(keyGame.dataset.keyGame),result=Number(keyGame.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();return;}
+  if(app.ready && keyGame){const index=Number(keyGame.dataset.keyGame),result=Number(keyGame.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);keyGame.closest('.key-game-options').querySelectorAll('[data-key-game]').forEach(button=>{const active=picks.get(index)===Number(button.dataset.result);button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});updatePicks(index);return;}
   const seedButton=event.target.closest('[data-focus-seed]'), all=event.target.closest('[data-focus-seed-all]');
   if(app.ready && (seedButton || all)) {
     if(seedButton){const seed=Number(seedButton.dataset.focusSeed);if(selectedSeeds.has(seed))selectedSeeds.delete(seed);else selectedSeeds.add(seed);}
@@ -187,7 +201,7 @@ function renderStandings(result) {
   let indices, baseline, records, unresolved=false;
   if(outlookView==='current') {
     const selected=[...picks].map(([index, result])=>({...app.games[index],result}));
-    const current=calculateCurrentStandings(app.teams,app.completed,selected);
+    const current=getCurrentStandings();
     indices=current.conferences[confIndex].map(id=>app.teams.findIndex(team=>team.id===id));
     baseline=app.currentBaseline.conferences[confIndex].map(id=>app.teams.findIndex(team=>team.id===id));
     records=current.records; unresolved=selected.length>0 && current.unresolved.size>0;
@@ -247,8 +261,9 @@ document.querySelectorAll('[data-odds-view]').forEach(button=>button.addEventLis
   document.querySelector('.standings-view-toggle').hidden=oddsView==='seed';
   if(app.latestResult)renderStandings(app.latestResult);
 }));
-function updatePicks(){
-  $('#game-list').querySelectorAll('button[data-game]').forEach(button=>{const active=picks.get(Number(button.dataset.game))===Number(button.dataset.result);button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
+function updatePicks(changedIndex){
+  const selector=changedIndex===undefined?'button[data-game]':`button[data-game="${changedIndex}"]`;
+  $('#game-list').querySelectorAll(selector).forEach(button=>{const active=picks.get(Number(button.dataset.game))===Number(button.dataset.result);button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});
   $('#clear-picks').disabled=picks.size===0;
   $('#picks-count').hidden=picks.size===0;$('#picks-count').textContent=String(picks.size);
   requestScenario();
@@ -270,6 +285,7 @@ function setGamesOpen(open) {
     $('#close-games').focus();
   } else {
     panel.removeAttribute('role');panel.removeAttribute('aria-modal');
+    if(app.backgroundDirty && app.latestResult?.request===app.request){showTeamPanel(app.latestResult);renderStandings(app.latestResult);app.backgroundDirty=false;}
     if(mobileLayout.matches)$('#open-games').focus();
   }
 }
@@ -286,7 +302,7 @@ document.addEventListener('keydown',event=>{
   }
 });
 mobileLayout.addEventListener('change',()=>{if(!mobileLayout.matches && document.body.classList.contains('games-drawer-open'))setGamesOpen(false);});
-$('#game-list').addEventListener('click',event=>{const button=event.target.closest('button[data-game]');if(!button||!app.ready)return;const index=Number(button.dataset.game),result=Number(button.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks();});
+$('#game-list').addEventListener('click',event=>{const button=event.target.closest('button[data-game]');if(!button||!app.ready)return;const index=Number(button.dataset.game),result=Number(button.dataset.result);if(picks.get(index)===result)picks.delete(index);else picks.set(index,result);updatePicks(index);});
 $('#clear-picks').addEventListener('click',()=>{if(!app.ready)return;picks.clear();updatePicks();});
 async function load(year){
   const epoch=++loadEpoch;
@@ -294,7 +310,7 @@ async function load(year){
   const seasonUrl=new URL(location.href);seasonUrl.searchParams.set('season',year);history.replaceState(null,'',seasonUrl);
   document.querySelectorAll('[data-season-link]').forEach(link=>{const url=new URL(link.dataset.seasonLink,location.href);url.searchParams.set('season',year);link.href=url;});
   app.worker?.terminate();app.calculator?.terminate();app.bracketObserver?.disconnect();app.worker=null;app.calculator=null;
-  Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,historical:year!==CURRENT_SEASON});
+  Object.assign(app,{teams:[],games:[],completed:[],pastGames:[],request:0,ready:false,missing:0,latestResult:null,projectedDivisionOrder:null,currentStandings:null,currentStandingsKey:null,calculatorBusy:false,pendingCalculation:null,backgroundDirty:false,historical:year!==CURRENT_SEASON});
   picks.clear();$('#picks-count').hidden=true;$('#picks-count').textContent='0';app.drawerPositioned=false;focusedTeam=null;focusedDivision=null;showAllTeamGames=false;showLongShots=false;divisionView='current';outlookView='current';oddsView='playoff';
   document.querySelectorAll('[data-division-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.divisionView==='current')));
   document.querySelectorAll('.standings-panel [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='current')));
@@ -340,9 +356,20 @@ async function load(year){
       if(epoch!==loadEpoch)return;
       if(data.progress){const percent=Math.floor(data.progress/data.total*100);$('#load-progress').hidden=false;$('#load-progress').value=percent;setStatus(`Running playoff simulations · ${percent}%`);return;}
       app.iterations=data.iterations;app.worker.terminate();app.worker=null;
-      app.calculator=new Worker(new URL('calc-worker.js?v=10',fullviewBase));
+      app.calculator=new Worker(new URL('calc-worker.js?v=11',fullviewBase));
       app.calculator.onerror=()=>errorState('Could not calculate the scenario. Please refresh.');
-      app.calculator.onmessage=({data:result})=>{if(epoch!==loadEpoch || result.request!==app.request)return;app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});$('#load-progress').hidden=true;app.latestResult=result;showTeamPanel(result);updateGameImpacts(result);renderStandings(result);setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');};
+      app.calculator.onmessage=({data:result})=>{
+        if(epoch!==loadEpoch)return;
+        app.calculatorBusy=false;
+        if(result.request!==app.request){sendPendingScenario();return;}
+        if(!app.ready){app.ready=true;$('#game-list').querySelectorAll('button[data-game]').forEach(button=>{button.disabled=false;});}
+        $('#load-progress').hidden=true;app.latestResult=result;
+        if(document.body.classList.contains('games-drawer-open'))app.backgroundDirty=true;
+        else {showTeamPanel(result);renderStandings(result);app.backgroundDirty=false;}
+        if(focusedTeam!==null)updateGameImpacts(result);
+        setStatus(result.matches ? `${result.matches.toLocaleString()} matching simulations${result.matches<100?' · Small sample; odds may be unstable':''}${app.missing?` · ${app.missing} predictions use 50/50`:''}` : 'No matching simulations. Clear a pick to see odds.');
+      };
+      app.calculatorBusy=true;
       app.calculator.postMessage({type:'init',teams:app.teams,games:app.games,completed:app.completed,outcomes:data.outcomes,qualified:data.qualified,iterations:data.iterations,baselineCounts:data.counts,request:++app.request},[data.outcomes.buffer,data.qualified.buffer]);
       setStatus('Calculating team odds…');
     };
