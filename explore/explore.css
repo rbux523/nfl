@@ -89,3 +89,9 @@ main { padding:1.1rem 1.2rem 2rem; }h1 { margin:0; font:1.25rem/1.15 'Archivo Bl
   .draft-table th:nth-child(5) { width:10%; }
   .draft-status-key { display:block; margin:.5rem 0 0; color:var(--muted); font-size:.58rem; }
 }
+@media (max-width:1099px) {
+  .draft-team img { margin-right:3px; }
+  .draft-table th:nth-child(1) { width:5%; }
+  .draft-table th:nth-child(2) { width:18%; }
+  .draft-table th:nth-child(3) { width:12%; }
+}
