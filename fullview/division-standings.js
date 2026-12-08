@@ -101,6 +101,45 @@ function rank(teams, mode) {
     }
     return ordered;
   }
+  // Draft ties use the lower-ranked club after the applicable standings tiebreaker.
+  // A score-level tie that needs net touchdowns or a coin toss remains unresolved.
+  function draftTiebreakOrder(ids,season) {
+    const remaining=ids.map(id=>state.teams.get(id)).filter(Boolean),ordered=[],unresolved=new Set();
+    function lowest(clubs) {
+      if(clubs.length===1)return clubs[0];
+      state.unresolved.clear();
+      let ranking;
+      if(clubs.every(team=>team.division===clubs[0].division))ranking=rank(clubs,'division');
+      else ranking=playoffOrder(clubs,true);
+      for(const id of state.unresolved)unresolved.add(id);
+      return ranking[ranking.length-1];
+    }
+    function interconference(clubs) {
+      if(clubs.length===1)return clubs[0];
+      if(season<2019){clubs.forEach(team=>unresolved.add(team.id));return [...clubs].sort((a,b)=>a.name.localeCompare(b.name))[0];}
+      let candidates=[...clubs];
+      const common=commonOpponents(candidates);
+      const commonOK=common.size && candidates.every(team=>team.games.filter(game=>common.has(game.opponent)).length>=4);
+      const measures=[team=>headToHeadScore(team,candidates),commonOK?team=>vsSet(team,common).pct:null,team=>opponentPercentage(team,true),team=>pointRankValue(team,'league'),team=>{const r=teamRecord(team);return r.pf-r.pa;}].filter(Boolean);
+      for(const measure of measures) {
+        const values=candidates.map(measure);if(values.some(value=>value==null))continue;
+        const worst=Math.min(...values),next=candidates.filter((_,i)=>Math.abs(values[i]-worst)<1e-8);
+        if(next.length===1)return next[0];
+        if(next.length<candidates.length)return interconference(next);
+      }
+      candidates.forEach(team=>unresolved.add(team.id));
+      return [...candidates].sort((a,b)=>a.name.localeCompare(b.name))[0];
+    }
+    while(remaining.length) {
+      const divisions=new Map();
+      remaining.forEach(team=>{if(!divisions.has(team.division))divisions.set(team.division,[]);divisions.get(team.division).push(team);});
+      const perDivision=[...divisions.values()].map(lowest),conferences=new Map();
+      perDivision.forEach(team=>{if(!conferences.has(team.conference))conferences.set(team.conference,[]);conferences.get(team.conference).push(team);});
+      const perConference=[...conferences.values()].map(lowest),chosen=interconference(perConference);
+      ordered.push(chosen.id);remaining.splice(remaining.indexOf(chosen),1);
+    }
+    return {order:ordered,unresolved};
+  }
   const conferences = ['AFC', 'NFC'].map(conf => {
     const clubs = [...state.teams.values()].filter(team => team.conference === conf);
     const leaders = [...new Set(clubs.map(team => team.division))].map(division => rank(clubs.filter(team => team.division === division), 'division')[0]).filter(Boolean);
@@ -109,6 +148,6 @@ function rank(teams, mode) {
   });
   return { divisionOrder: order, conferences, records: new Map([...state.teams.values()].map(team => [team.id, teamRecord(team)])),
     divisionRecords: new Map([...state.teams.values()].map(team => [team.id, teamRecord(team, game => state.teams.get(game.opponent)?.division === team.division)])),
-    conferenceRecords: new Map([...state.teams.values()].map(team => [team.id, teamRecord(team, game => state.teams.get(game.opponent)?.conference === team.conference)])), unresolved: state.unresolved };
+    conferenceRecords: new Map([...state.teams.values()].map(team => [team.id, teamRecord(team, game => state.teams.get(game.opponent)?.conference === team.conference)])), draftTiebreakOrder, unresolved: state.unresolved };
 }
 function divisionStandingsOrder(teams, completed) { return calculateCurrentStandings(teams, completed).divisionOrder; }
