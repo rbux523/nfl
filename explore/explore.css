@@ -48,3 +48,10 @@ main { padding:1.1rem 1.2rem 2rem; }h1 { margin:0; font:1.25rem/1.15 'Archivo Bl
 .draft-rules ol { padding-left:1.35rem; margin:.5rem 0; }
 .draft-rules li { margin:.25rem 0; }
 .draft-rules a { color:var(--ink); }
+.shared-header-meta { display:flex; align-items:center; gap:.75rem; flex:0 1 330px; min-width:0; }
+.shared-header-meta .header-season { flex:none; }
+.shared-header-meta .draft-header-status { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:1099px) { .shared-header-meta { order:1; flex:1 0 100%; }.shared-header-meta .header-season { margin-left:0; }.shared-header-meta .draft-header-status { order:0; } }
+.nav-sos-short { display:none; }
+@media (max-width:1099px) { .nav-sos-full { display:none; }.nav-sos-short { display:inline; } }
+@media (max-width:400px) { .header-links, .topbar .header-links { gap:.35rem; justify-content:space-between; flex-wrap:nowrap; }.header-links a, .topbar .header-links a { font-size:.55rem; } }

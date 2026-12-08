@@ -209,3 +209,6 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 @media (hover:hover) { .focus-seeds button[aria-pressed="true"]:hover { background:#333; } }
 @media (hover:hover) { .focus-seeds button[aria-pressed="false"]:hover { background:#eeece5; } }
 .standings-conference h3 + .standings-row,.standings-conference h3 + .seed-row,.standings-cutoff + .standings-row,.standings-cutoff + .longshot-toggle,.standings-cutoff + .outlook-matchups { border-top:0; }
+.nav-sos-short { display:none; }
+@media (max-width:1099px) { .nav-sos-full { display:none; }.nav-sos-short { display:inline; } }
+@media (max-width:400px) { .header-links, .topbar .header-links { gap:.35rem; justify-content:space-between; flex-wrap:nowrap; }.header-links a, .topbar .header-links a { font-size:.55rem; } }

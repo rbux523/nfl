@@ -1,3 +1,4 @@
+const progress=document.querySelector('#load-progress');
 const status=document.querySelector('#status'), container=document.querySelector('#weeks'), weekSelect=document.querySelector('#week');
 let request=0;
 function showWeek(value){container.querySelectorAll('[data-week]').forEach(column=>{column.hidden=column.dataset.week!==value;});}
@@ -17,9 +18,9 @@ async function loadPostseason(year,teamById) {
   });
 }
 async function load(year){
-  const epoch=++request;status.classList.remove('error');status.textContent='Loading schedule…';container.innerHTML='';weekSelect.disabled=true;
+  const epoch=++request;progress.hidden=false;progress.value=0;status.classList.remove('error');status.textContent='Loading schedule · 0%';container.innerHTML='';weekSelect.disabled=true;
   try {
-    const data=await loadSchedule(year);if(epoch!==request)return;
+    const data=await loadSchedule(year,(done,total)=>{if(epoch===request){const percent=Math.floor(done/total*(year===CURRENT_SEASON?50:100));progress.value=percent;status.textContent=`Loading schedule · ${percent}%`;}});if(epoch!==request)return;
     const weeks=Array.from({length:year>=2021?18:17},(_,i)=>({value:String(i+1),label:`Week ${i+1}`,games:data.fixtures.filter(game=>game.event.scheduleWeek===i+1).sort((a,b)=>(a.event.date||'').localeCompare(b.event.date||''))}));
     let postseasonError=false;
     if(year!==CURRENT_SEASON) {
@@ -40,9 +41,9 @@ async function load(year){
     }).join('')||'<p class="schedule-date">No games.</p>'}</section>`).join('');
     showWeek(weekSelect.value);status.textContent=postseasonError?'Postseason games unavailable.':'';
     if(matchMedia('(min-width:1100px)').matches)requestAnimationFrame(()=>{const current=container.querySelector(`[data-week="${weeks[selected].value}"]`);if(current)container.scrollLeft=current.offsetLeft-container.offsetLeft;});
-    if(year!==CURRENT_SEASON)return;
-    const {missing}=await loadPredictions(data.fixtures,(_done,_total,_missing,game,prediction)=>{if(epoch!==request)return;const node=container.querySelector(`[data-prediction="${CSS.escape(game.event.id)}"]`);if(node)node.textContent=prediction?`${game.away.short} ${prediction.away.toFixed(1)}% · ${game.home.short} ${prediction.home.toFixed(1)}%`:'Prediction unavailable';},()=>epoch===request);
-    if(epoch===request)status.textContent=missing?`${missing} predictions unavailable`:'';
-  } catch(error){if(epoch!==request)return;status.classList.add('error');status.textContent=`Unable to load: ${error.message}`;}
+    if(year!==CURRENT_SEASON){progress.hidden=true;return;}
+    const {missing}=await loadPredictions(data.fixtures,(done,total,_missing,game,prediction)=>{if(epoch!==request)return;const percent=50+Math.floor(done/total*50);progress.value=percent;status.textContent=`Loading game predictions · ${percent}%`;const node=container.querySelector(`[data-prediction="${CSS.escape(game.event.id)}"]`);if(node)node.textContent=prediction?`${game.away.short} ${prediction.away.toFixed(1)}% · ${game.home.short} ${prediction.home.toFixed(1)}%`:'Prediction unavailable';},()=>epoch===request);
+    if(epoch===request){progress.hidden=true;status.textContent=missing?`${missing} predictions unavailable`:'';}
+  } catch(error){if(epoch!==request)return;progress.hidden=true;status.classList.add('error');status.textContent=`Unable to load: ${error.message}`;}
 }
 setupSeason(document.querySelector('#season'),load);

@@ -1,3 +1,4 @@
+const progress=document.querySelector('#load-progress');
 const status=document.querySelector('#status'), tables=document.querySelector('#tables');
 let selected='current', request=0;
 const labels={current:'Schedule played',remaining:'Remaining schedule',overall:'Overall schedule',projected:'Projected overall'};
@@ -29,17 +30,17 @@ function renderStrength(data,year,expected=null) {
   updateSelection(selected);
 }
 async function load(year){
-  const epoch=++request;status.classList.remove('error');status.textContent='Loading schedule…';tables.innerHTML='';
+  const epoch=++request;progress.hidden=false;progress.value=0;status.classList.remove('error');status.textContent='Loading schedule · 0%';tables.innerHTML='';
   try {
-    const data=await loadSchedule(year);if(epoch!==request)return;
+    const data=await loadSchedule(year,(done,total)=>{if(epoch===request){const percent=Math.floor(done/total*(year===CURRENT_SEASON?50:100));progress.value=percent;status.textContent=`Loading schedule · ${percent}%`;}});if(epoch!==request)return;
     renderStrength(data,year);
-    if(year!==CURRENT_SEASON || !data.teams.some(team=>team.remaining.length)){status.textContent='';return;}
+    if(year!==CURRENT_SEASON || !data.teams.some(team=>team.remaining.length)){progress.hidden=true;status.textContent='';return;}
     status.textContent='Loading game probabilities…';
-    const {results,missing}=await loadPredictions(data.fixtures,(done,total)=>{if(epoch===request)status.textContent=`Loading game probabilities · ${done} / ${total}`;},()=>epoch===request);
+    const {results,missing}=await loadPredictions(data.fixtures,(done,total)=>{if(epoch===request){const percent=50+Math.floor(done/total*50);progress.value=percent;status.textContent=`Loading game probabilities · ${percent}%`;}},()=>epoch===request);
     if(epoch!==request)return;
     const expected=new Map(data.teams.map(team=>[team.id,team.record.w+team.record.t*.5]));
     for(const game of data.fixtures){if(game.finished||game.canceled||!results.has(game.event.id))continue;const prediction=results.get(game.event.id);const home=prediction?prediction.home/100:.5,tie=prediction?prediction.tie/100:0;expected.set(game.home.id,expected.get(game.home.id)+home+tie/2);expected.set(game.away.id,expected.get(game.away.id)+1-home-tie/2);}
-    renderStrength(data,year,expected);status.textContent=missing?`${missing} games use 50/50 odds`:'';
-  } catch(error){if(epoch!==request)return;status.classList.add('error');status.textContent=`Unable to load: ${error.message}`;}
+    renderStrength(data,year,expected);progress.hidden=true;status.textContent=missing?`${missing} games use 50/50 odds`:'';
+  } catch(error){if(epoch!==request)return;progress.hidden=true;status.classList.add('error');status.textContent=`Unable to load: ${error.message}`;}
 }
 setupSeason(document.querySelector('#season'),load);

@@ -14,8 +14,9 @@ function setupSeason(select,onChange) {
   };
   select.addEventListener('change',update);update();
 }
-async function loadSchedule(year) {
-  const weeks=await Promise.all(Array.from({length:year>=2021?18:17},(_,i)=>fetch(`${API}/scoreboard?dates=${year}&seasontype=2&week=${i+1}&limit=1000`).then(response=>{if(!response.ok)throw Error(`ESPN returned ${response.status}`);return response.json();})));
+async function loadSchedule(year,onProgress=()=>{}) {
+  const total=year>=2021?18:17;let done=0;
+  const weeks=await Promise.all(Array.from({length:total},(_,i)=>fetch(`${API}/scoreboard?dates=${year}&seasontype=2&week=${i+1}&limit=1000`).then(response=>{if(!response.ok)throw Error(`ESPN returned ${response.status}`);return response.json();}).then(week=>{onProgress(++done,total);return week;})));
   const events=[...new Map(weeks.flatMap((week,index)=>(week.events||[]).filter(e=>e.season?.year===year&&e.season?.type===2).map(e=>[e.id,{...e,scheduleWeek:index+1}]))).values()];
   const teams=new Map(), fixtures=[];
   for(const event of events) {
