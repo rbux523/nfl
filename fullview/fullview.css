@@ -169,3 +169,5 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:'DM Mono
 
 .topbar-meta { display:flex; align-items:center; gap:.75rem; flex:0 1 330px; min-width:0; }.topbar-meta .topbar-title { flex:none; }.topbar-meta .header-status { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:1099px) { .topbar-meta { order:1; flex:1 0 100%; }.topbar-meta .topbar-title { margin-left:0; }.topbar-meta .header-status { order:0; flex-basis:auto; } }
+
+.focus-record { display:flex; align-items:baseline; gap:.5rem; padding:.3rem 0 0; font-variant-numeric:tabular-nums; }.focus-record span { color:var(--muted); font-size:.7rem; }.focus-record strong { font-size:.85rem; }
