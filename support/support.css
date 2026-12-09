@@ -1,0 +1,11 @@
+.support-page { display:flex; justify-content:center; padding:clamp(3rem,9vh,6rem) 1rem; }
+.support-card { width:min(100%,460px); padding:2rem; border:1px solid var(--ink); background:var(--panel); }
+.support-icon { font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:1.8rem; vertical-align:middle; margin-right:.3rem; }
+.support-card h1 { font-size:1.5rem; }
+.support-card p { color:var(--muted); font-size:.75rem; line-height:1.8; margin:1rem 0 1.5rem; }
+.payment-links { display:grid; gap:.5rem; }
+.payment-links a,.payment-links > span { display:flex; justify-content:space-between; align-items:center; padding:.8rem; border:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:.7rem; }
+.payment-links a:hover { background:#f5f3ed; border-color:var(--ink); }
+.payment-links small { color:var(--muted); font-size:.58rem; }
+.payment-name { display:flex; align-items:center; gap:.7rem; }
+.payment-name img { display:block; width:24px; height:24px; object-fit:contain; }

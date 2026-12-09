@@ -1,0 +1,25 @@
+(() => {
+  const supportUrl = new URL('index.html', document.currentScript.src);
+  const style = document.createElement('style');
+  style.textContent = `.coffee-float{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;background:#fffefa;border:1px solid #151515;box-shadow:0 2px 9px #0002;font:500 11px/1.2 'DM Mono',ui-monospace,monospace}.coffee-float a{display:flex;align-items:center;gap:6px;padding:9px 4px 9px 10px;color:#151515;text-decoration:none;white-space:nowrap}.coffee-float-icon{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:17px;line-height:1}.coffee-float a:hover .coffee-float-label{text-decoration:underline}.coffee-float button{border:0;background:transparent;padding:8px;color:#706d67;font:18px/1 sans-serif;cursor:pointer}.coffee-float button:hover{color:#151515}@media(max-width:1099px){.coffee-float{left:8px;bottom:max(8px,env(safe-area-inset-bottom))}}`;
+  document.head.append(style);
+  const widget = document.createElement('aside');
+  widget.className = 'coffee-float';
+  const link = document.createElement('a');
+  link.href = supportUrl.href;
+  const icon = document.createElement('span');
+  icon.className = 'coffee-float-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '☕️';
+  const label = document.createElement('span');
+  label.className = 'coffee-float-label';
+  label.textContent = 'Buy me a coffee';
+  link.append(icon, label);
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss support button');
+  close.textContent = '×';
+  close.addEventListener('click', () => widget.remove());
+  widget.append(link, close);
+  document.body.append(widget);
+})();
